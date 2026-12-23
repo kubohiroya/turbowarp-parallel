@@ -18,7 +18,7 @@ Use a browser that permits Blob Workers. No external Worker URL, runtime compila
 
 ## Development
 
-Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.1.0.
+Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.2.0.
 
 See [measurement and event contract](docs/metrics.md) and [third-party notices](docs/NOTICES.txt). License MPL-2.0.
 
@@ -28,7 +28,7 @@ See [measurement and event contract](docs/metrics.md) and [third-party notices](
 
 ### `support for [NAME]`
 
-JS main/yield, Worker static/dynamic. Worker availability is provisional until launch.
+Probe JS, Wasm and WebGPU modes. Actual device and policy checks take place on submission.
 
 | Property | Value |
 |---|---|
@@ -47,7 +47,7 @@ A browser hint. The pool is limited to eight Workers.
 
 ### `Mandelbrot [SIZE] iterations [ITER] rows [FROM] to [TO] mode [MODE] workers [COUNT] band [ROWS] send [SEND]`
 
-Submit a job. Use main, yield, static or dynamic. Row indices start at zero, end exclusive, -1 for full height. Use copy or transfer.
+Use main, yield, static, dynamic, wasm-main, wasm-static, wasm-dynamic or gpu. Rows start at zero, end exclusive, -1 for full height. Send by copy or transfer.
 
 | Property | Value |
 |---|---|
@@ -102,7 +102,7 @@ Stop work and settle waiters.
 
 ### `job [ID] field [FIELD]`
 
-state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, frame, progress, tasks, workers, speedup, efficiency, median or match.
+state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, frame, progress, tasks, workers, speedup, efficiency, median or match. Also mismatch, firstMismatch, wasmInit, wasmCopy, gpuInit, gpuUpload, gpuCompute, gpuReadback, display, withDisplay.
 
 | Property | Value |
 |---|---|
@@ -189,5 +189,25 @@ Job for this event thread.
 |---|---|
 | Type | Reporter |
 | Opcode | `eventJob` |
+
+### `inspect job [ID] in stage`
+
+Review task timing and row ownership. Scroll through completions without repeating work.
+
+| Property | Value |
+|---|---|
+| Type | Command |
+| Opcode | `inspect` |
+| `ID` | String, default: `last` |
+
+### `inspect job [ID] in editor`
+
+Review task timing and row ownership. Scroll through completions without repeating work.
+
+| Property | Value |
+|---|---|
+| Type | Command |
+| Opcode | `panel` |
+| `ID` | String, default: `last` |
 
 <!-- END GENERATED BLOCKS -->

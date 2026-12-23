@@ -13,6 +13,8 @@ export declare class ParallelExtension {
     private ids;
     private events;
     private seq;
+    private readonly wasm;
+    private closeView;
     private runtime?;
     private overlay?;
     private port?;
@@ -45,7 +47,7 @@ export declare class ParallelExtension {
             };
         }[];
     };
-    available(a: Args): "yes" | "probe on run" | "Worker unavailable" | "unsupported";
+    available(a: Args): "WebGPU unavailable" | "probe on run" | "WebAssembly unavailable" | "Worker unavailable" | "yes" | "unsupported";
     cores(): number;
     last(_: Args, u: Util): number;
     eventJob(_: Args, u: Util): number;
@@ -58,6 +60,9 @@ export declare class ParallelExtension {
     task(a: Args, u: Util): number | "" | undefined;
     metric(a: Args, u: Util): string | number;
     pixel(a: Args, u: Util): number | "";
+    inspect(a: Args, u: Util): void;
+    panel(a: Args, u: Util): void;
+    private openView;
     show(a: Args, u: Util): void;
 }
 export {};

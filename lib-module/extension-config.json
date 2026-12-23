@@ -2,7 +2,7 @@
     "id": "kubohiroyaparallel",
     "slug": "parallel",
     "name": "TurboWarp-Parallel",
-    "description": "Explore task scheduling and Worker communication with Mandelbrot images in TurboWarp.",
+    "description": "Explore JS, Wasm and WebGPU scheduling, Worker communication and task timelines in TurboWarp.",
     "author": "Hiroya Kubo",
     "license": "MPL-2.0",
     "unsandboxed": true,

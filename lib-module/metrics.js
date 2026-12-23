@@ -17,6 +17,14 @@ export class Metrics {
             t.bytes = e.bytes;
             this.bytes += e.bytes;
         }
+        if (e.initMs !== undefined) {
+            this.initMs = (this.initMs ?? 0) + e.initMs;
+            t.initMs = e.initMs;
+        }
+        if (e.copyMs !== undefined) {
+            this.copyMs = (this.copyMs ?? 0) + e.copyMs;
+            t.copyMs = e.copyMs;
+        }
         this.tasks.set(e.task, t);
         const key = { targetId: this.targetId, name: 'parallel' };
         try {

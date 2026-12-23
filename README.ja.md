@@ -17,3 +17,7 @@ Pages公開後は [Editorで開く](https://turbowarp.org/editor?project_url=htt
 Workerを使えない場合は error を読み、main または yield を明示的に選んでください。main は完了まで画面操作が止まります。まず小さな画像から試してください。上限は同時8 Worker、16ジョブ、画像の一辺1024、反復4096回。停止で履歴と表示を消去します。
 
 [ブロック一覧](README.md#block-reference)・[計測と履歴](docs/metrics.md)・[ライセンス](LICENSE)
+
+## 並列実験
+
+[全15単元](https://kubohiroya.github.io/turbowarp-plus-guides-parallel/talk-lessons/)で手順を確認できます。submit の MODE に wasm-main、wasm-static、wasm-dynamic、gpu を指定し、inspect または panel で実行の記録を表示します。[WebGPUの精度と制約](docs/webgpu.ja.md)

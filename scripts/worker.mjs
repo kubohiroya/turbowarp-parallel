@@ -1,3 +1,4 @@
+import "./wasm.mjs";
 import { build } from 'esbuild';
 import { writeFile } from 'node:fs/promises';
 const result = await build({

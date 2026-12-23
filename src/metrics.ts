@@ -11,6 +11,8 @@ export interface TracePort {
 type Times = Record<string, number>;
 export class Metrics {
   tasks = new Map<number, Times>();
+  initMs?: number;
+  copyMs?: number;
   bytes = 0;
   frame = 0;
   ms = 0;
@@ -27,6 +29,14 @@ export class Metrics {
     if (e.kind === 'received') {
       t.bytes = e.bytes;
       this.bytes += e.bytes;
+    }
+    if (e.initMs !== undefined) {
+      this.initMs = (this.initMs ?? 0) + e.initMs;
+      t.initMs = e.initMs;
+    }
+    if (e.copyMs !== undefined) {
+      this.copyMs = (this.copyMs ?? 0) + e.copyMs;
+      t.copyMs = e.copyMs;
     }
     this.tasks.set(e.task, t);
     const key = { targetId: this.targetId, name: 'parallel' };
