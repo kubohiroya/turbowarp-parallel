@@ -1,4 +1,4 @@
-name: Deploy documentation to GitHub Pages
+name: Prepare and verify GitHub Pages
 
 on:
   push:
@@ -23,10 +23,9 @@ concurrency:
   cancel-in-progress: true
 
 jobs:
-  deploy:
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
+  prepare:
+    outputs:
+      source: ${{ steps.mode.outputs.source }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v6
@@ -35,13 +34,38 @@ jobs:
           node-version-file: .nvmrc
       - name: Verify samples and prepare site
         run: node scripts/prepare-pages.mjs
-      - uses: actions/configure-pages@v6
+      - name: Determine the configured Pages source
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          set -euo pipefail
+          source="$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq '.build_type')"
+          echo "source=$source" >> "$GITHUB_OUTPUT"
       - uses: actions/upload-pages-artifact@v5
         with:
           name: github-pages-${{ github.run_attempt }}
           path: _site
-      - name: Deploy to GitHub Pages
+      - name: Compare prepared site with the publishing branch
+        if: steps.mode.outputs.source == 'legacy'
+        run: |
+          set -euo pipefail
+          git fetch --depth=1 origin refs/heads/gh-pages
+          mkdir "$RUNNER_TEMP/live"
+          git archive FETCH_HEAD | tar -x -C "$RUNNER_TEMP/live"
+          if ! diff -qr -x .nojekyll _site "$RUNNER_TEMP/live"; then
+            echo "::error::Publish the prepared artifact to the gh-pages branch and rerun this check."
+            exit 1
+          fi
+  deploy:
+    if: needs.prepare.outputs.source == 'workflow'
+    needs: prepare
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/deploy-pages@v5
         id: deployment
-        uses: actions/deploy-pages@v5
         with:
           artifact_name: github-pages-${{ github.run_attempt }}
