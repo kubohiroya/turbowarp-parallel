@@ -224,6 +224,46 @@
                     "defaultValue": "last"
                 }
             }
+        },
+        {
+            "opcode": "arrayCompare",
+            "blockType": "REPORTER",
+            "text": "structured array [NAME] [OP] delta [DELTA] workers [COUNT]",
+            "description": "Read a named JSON array. Compare sum or brightness with sequential execution. Returns JSON or an error.",
+            "arguments": {
+                "NAME": {
+                    "type": "STRING",
+                    "defaultValue": "pixels"
+                },
+                "OP": {
+                    "type": "STRING",
+                    "defaultValue": "sum"
+                },
+                "DELTA": {
+                    "type": "NUMBER",
+                    "defaultValue": 20
+                },
+                "COUNT": {
+                    "type": "NUMBER",
+                    "defaultValue": 3
+                }
+            }
+        },
+        {
+            "opcode": "computeCompare",
+            "blockType": "REPORTER",
+            "text": "compare brightness [PIXELS] delta [DELTA] via typed blocks",
+            "description": "Compile a bounded brightness program and compare reference and Worker outputs. Input is a JSON byte array.",
+            "arguments": {
+                "PIXELS": {
+                    "type": "STRING",
+                    "defaultValue": "[0,64,128,255]"
+                },
+                "DELTA": {
+                    "type": "NUMBER",
+                    "defaultValue": 20
+                }
+            }
         }
     ]
 }

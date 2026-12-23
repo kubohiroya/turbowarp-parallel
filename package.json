@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-parallel",
-  "version": "0.2.1",
+  "version": "0.3.0",
   "description": "Explore JS, Wasm and WebGPU scheduling, Worker communication and task timelines in TurboWarp.",
   "author": {
     "name": "Hiroya Kubo",

@@ -19,7 +19,7 @@ Use a browser that permits Blob Workers. No external Worker URL, runtime compila
 
 ## Development
 
-Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.2.1.
+Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.3.0.
 
 See [measurement and event contract](docs/metrics.md) and [third-party notices](docs/NOTICES.txt). License MPL-2.0.
 
@@ -210,5 +210,29 @@ Review task timing and row ownership. Scroll through completions without repeati
 | Type | Command |
 | Opcode | `panel` |
 | `ID` | String, default: `last` |
+
+### `structured array [NAME] [OP] delta [DELTA] workers [COUNT]`
+
+Read a named JSON array. Compare sum or brightness with sequential execution. Returns JSON or an error.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `arrayCompare` |
+| `NAME` | String, default: `pixels` |
+| `OP` | String, default: `sum` |
+| `DELTA` | Number, default: `20` |
+| `COUNT` | Number, default: `3` |
+
+### `compare brightness [PIXELS] delta [DELTA] via typed blocks`
+
+Compile a bounded brightness program and compare reference and Worker outputs. Input is a JSON byte array.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `computeCompare` |
+| `PIXELS` | String, default: `[0,64,128,255]` |
+| `DELTA` | Number, default: `20` |
 
 <!-- END GENERATED BLOCKS -->
