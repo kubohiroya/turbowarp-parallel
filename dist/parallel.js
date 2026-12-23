@@ -19,6 +19,310 @@ var extensionConfig = Object.freeze({
 	docsURI: "https://kubohiroya.github.io/turbowarp-parallel/",
 	blockIconURI: "data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA0OCA0OCI+PHJlY3Qgd2lkdGg9IjQ4IiBoZWlnaHQ9IjQ4IiByeD0iMTAiIGZpbGw9IiMxMDM3NTUiLz48cGF0aCBzdHJva2U9IiM3ZGY2ZDUiIGZpbGw9Im5vbmUiIHN0cm9rZS13aWR0aD0iNCIgZD0iTTQgMjRoNDBNMTAgMjRsOC0xM2gxMmw4IDEzLTggMTNIMThaIi8+PGNpcmNsZSBjeD0iMjQiIGN5PSIyNCIgcj0iNSIgZmlsbD0iI2ZmY2I1OCIvPjwvc3ZnPgo="
 });
+// src/arrays.ts
+function structuredArray(runtime, target, name, signal) {
+	const key = Symbol.for("@kubohiroya/turbowarp-named-data/registry");
+	const ref = {
+		namespace: "structured",
+		kind: "structured",
+		scope: "target",
+		name
+	};
+	const matches = (r) => r.name === name && r.namespace === ref.namespace && r.kind === ref.kind && r.scope === ref.scope;
+	const context = {
+		target,
+		signal
+	};
+	return async () => {
+		signal.throwIfAborted();
+		const registry = Reflect.get(runtime, key);
+		if (!registry?.openBody || !name.trim()) throw Error("Missing named-data registry or name");
+		const candidate = registry.listObservationCandidates?.("target", context).find((c) => matches(c.reference));
+		const opened = await registry.openBody(ref, "json", context);
+		let ok = false;
+		try {
+			if (!matches(opened.reference) || opened.representation !== "json" || !(opened.body instanceof Uint8Array) || opened.body.byteLength > 262144 || typeof opened.revision !== "string") throw Error("Invalid structured JSON binding");
+			const value = JSON.parse(new TextDecoder("utf-8", { fatal: true }).decode(opened.body));
+			ok = true;
+			return {
+				name,
+				value,
+				revision: opened.revision,
+				current: () => Reflect.get(runtime, key) === registry && (!candidate || !registry.isObservationCurrent || registry.isObservationCurrent(candidate, context))
+			};
+		} finally {
+			await opened.release(ok ? "complete" : "error");
+		}
+	};
+}
+function arrayKernel(values, operation, delta) {
+	if (operation === "sum") return values.reduce((a, b) => a + b, 0);
+	return values.map((x) => Math.min(255, Math.max(0, x + delta)));
+}
+async function split$1(values, operation, delta, parts, signal) {
+	if (!parts) return [];
+	const code = "self.onmessage = e => self.postMessage((" + arrayKernel.toString() + ")(...e.data))";
+	const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+	const pool = [];
+	let timer;
+	let abort = () => void 0;
+	try {
+		const stop = new Promise((_, reject) => {
+			abort = () => reject(signal.reason);
+			signal.addEventListener("abort", abort, { once: true });
+			timer = setTimeout(() => reject(Error("Array worker timed out")), 3e4);
+		});
+		const tasks = Array.from({ length: parts }, (_, i) => new Promise((resolve, reject) => {
+			const worker = new Worker(url);
+			pool.push(worker);
+			worker.onmessage = (e) => resolve(e.data);
+			worker.onerror = worker.onmessageerror = () => reject(Error("Array worker failed"));
+			worker.postMessage([
+				values.slice(Math.floor(i * values.length / parts), Math.floor((i + 1) * values.length / parts)),
+				operation,
+				delta
+			]);
+		}));
+		return await Promise.race([Promise.all(tasks), stop]);
+	} finally {
+		clearTimeout(timer);
+		signal.removeEventListener("abort", abort);
+		for (const worker of pool) worker.terminate();
+		URL.revokeObjectURL(url);
+	}
+}
+async function runArray(read, { operation, delta = 0, workers }, signal, commit) {
+	signal.throwIfAborted();
+	if (!Number.isInteger(workers) || workers < 1 || workers > 8 || !["sum", "brightness"].includes(operation) || !Number.isInteger(delta) || Math.abs(delta) > 255) throw RangeError("Invalid array options");
+	const source = read();
+	const { name, revision, value, current } = "then" in source ? await source : source;
+	signal.throwIfAborted();
+	if (typeof name !== "string" || !name.trim() || !(typeof revision === "string" ? revision.trim() : Number.isSafeInteger(revision) && revision >= 0) || !Array.isArray(value) || value.length > 5e4) throw Error("Invalid array binding");
+	const values = Array.from(value);
+	if (values.some((x) => !Number.isFinite(x) || operation === "brightness" && (!Number.isInteger(x) || x < 0 || x > 255))) throw TypeError("Expected finite numbers or grayscale bytes");
+	const parts = Math.min(workers, values.length);
+	const sequential = arrayKernel(values, operation, delta);
+	const chunks = await split$1(values, operation, delta, parts, signal);
+	const parallel = operation === "sum" ? chunks.reduce((a, b) => a + b, 0) : chunks.flat();
+	if (operation === "sum" && (!Number.isFinite(sequential) || !Number.isFinite(parallel))) throw RangeError("Non-finite sum");
+	signal.throwIfAborted();
+	const check = read();
+	const latest = "then" in check ? await check : check;
+	const next = latest.value;
+	if (latest.name !== name || latest.revision !== revision || !Array.isArray(next) || next.length !== values.length || !values.every((x, i) => Object.is(next[i], x)) || current?.() === false || latest.current?.() === false) throw Error("Stale array snapshot");
+	signal.throwIfAborted();
+	const result = {
+		sequential,
+		parallel,
+		parts
+	};
+	commit?.(result);
+	return result;
+}
+// src/compute.ts
+function brightnessBlocks(delta = 20) {
+	return [
+		{ op: "input" },
+		{
+			op: "constant",
+			value: delta
+		},
+		{
+			op: "add",
+			left: 0,
+			right: 1
+		},
+		{
+			op: "constant",
+			value: 0
+		},
+		{
+			op: "less",
+			left: 2,
+			right: 3
+		},
+		{
+			op: "select",
+			condition: 4,
+			yes: 3,
+			no: 2
+		},
+		{
+			op: "constant",
+			value: 255
+		},
+		{
+			op: "less",
+			left: 6,
+			right: 5
+		},
+		{
+			op: "select",
+			condition: 7,
+			yes: 6,
+			no: 5
+		},
+		{
+			op: "output",
+			source: 8
+		}
+	];
+}
+function lower(blocks, typed) {
+	if (!Array.isArray(blocks) || blocks.length < 2 || blocks.length > 64) throw new Error("Expected 2..64 compute blocks");
+	const instructions = [];
+	const ranges = [];
+	for (let i = 0; i < blocks.length; i++) {
+		const fail = (reason) => {
+			throw new Error(`Block ${i}: ${reason}`);
+		};
+		const block = blocks[i];
+		if (!block || typeof block !== "object" || Array.isArray(block)) fail("expected object");
+		const ref = (key, type = "i32") => {
+			const n = block[key];
+			if (typeof n !== "number" || !Number.isInteger(n) || n < 0 || n >= i) return fail(key + " must reference an earlier block");
+			if (instructions[n]?.type !== type) fail(key + " requires " + type);
+			return n;
+		};
+		const emit = (b, type, range) => {
+			if (typed && block.type !== type) fail("expected type " + type);
+			const keys = [...Object.keys(b), ...typed ? ["type"] : []];
+			if (Object.keys(block).length !== keys.length || !keys.every((k) => Object.prototype.hasOwnProperty.call(block, k))) fail("unexpected fields");
+			if (range[0] < -2147483648 || range[1] > 2147483647) fail("possible i32 overflow");
+			ranges.push(range);
+			instructions.push({
+				...b,
+				type
+			});
+		};
+		const op = block.op;
+		switch (op) {
+			case "input":
+				if (i !== 0) fail("input must be first");
+				emit({ op }, "i32", [0, 255]);
+				break;
+			case "constant": {
+				const value = block.value;
+				if (typeof value !== "number" || !Number.isInteger(value) || Math.abs(value) > 255) return fail("constant must be an integer in -255..255");
+				emit({
+					op,
+					value
+				}, "i32", [value, value]);
+				break;
+			}
+			case "add":
+			case "less": {
+				const left = ref("left"), right = ref("right");
+				const a = ranges[left], b = ranges[right];
+				if (op === "add") emit({
+					op,
+					left,
+					right
+				}, "i32", [a[0] + b[0], a[1] + b[1]]);
+				else emit({
+					op,
+					left,
+					right
+				}, "bool", [0, 1]);
+				break;
+			}
+			case "select": {
+				const condition = ref("condition", "bool"), yes = ref("yes"), no = ref("no");
+				const a = ranges[yes], b = ranges[no];
+				emit({
+					op,
+					condition,
+					yes,
+					no
+				}, "i32", [Math.min(a[0], b[0]), Math.max(a[1], b[1])]);
+				break;
+			}
+			case "output":
+				if (i !== blocks.length - 1) fail("output must be last");
+				emit({
+					op,
+					source: ref("source")
+				}, "u8", [0, 255]);
+				break;
+			default: fail("unsupported opcode");
+		}
+		if (!i && op !== "input") fail("expected input");
+		if (i === blocks.length - 1 && op !== "output") fail("expected output");
+	}
+	return {
+		version: 1,
+		instructions
+	};
+}
+function compileBlocks(blocks) {
+	return lower(blocks, false);
+}
+function prepare(ir, pixels) {
+	if (!ir || typeof ir !== "object" || !("version" in ir) || ir.version !== 1 || !("instructions" in ir) || Object.keys(ir).length !== 2) throw new Error("Invalid IR version or shape");
+	const { instructions } = lower(ir.instructions, true);
+	if (!Array.isArray(pixels) || pixels.length > 1048576) throw new Error("Expected at most 1048576 samples");
+	const values = new Array(pixels.length);
+	for (let i = 0; i < pixels.length; i++) {
+		const v = pixels[i];
+		if (!Number.isInteger(v) || v < 0 || v > 255) throw new Error(`Pixel ${i}: expected u8`);
+		values[i] = v;
+	}
+	return {
+		instructions,
+		values
+	};
+}
+function interpret({ instructions, values }) {
+	const registers = [];
+	for (let i = 0; i < values.length; i++) for (let j = 0; j < instructions.length; j++) {
+		const b = instructions[j];
+		switch (b.op) {
+			case "input":
+				registers[j] = values[i];
+				break;
+			case "constant":
+				registers[j] = b.value;
+				break;
+			case "add":
+				registers[j] = registers[b.left] + registers[b.right];
+				break;
+			case "less":
+				registers[j] = Number(registers[b.left] < registers[b.right]);
+				break;
+			case "select":
+				registers[j] = registers[b.condition] ? registers[b.yes] : registers[b.no];
+				break;
+			case "output": values[i] = Math.max(0, Math.min(255, registers[b.source]));
+		}
+	}
+	return values;
+}
+function evaluateIR(ir, pixels) {
+	return interpret(prepare(ir, pixels));
+}
+async function evaluateWorker(ir, pixels, signal) {
+	signal?.throwIfAborted();
+	const job = prepare(ir, pixels);
+	const code = `self.onmessage = e => self.postMessage((${interpret.toString()})(e.data));`;
+	const url = URL.createObjectURL(new Blob([code], { type: "text/javascript" }));
+	let worker;
+	let abort;
+	try {
+		const w = worker = new Worker(url);
+		return await new Promise((resolve, reject) => {
+			abort = () => reject(signal?.reason);
+			signal?.addEventListener("abort", abort, { once: true });
+			w.onerror = (e) => reject(new Error(e.message || "Compute worker failed"));
+			w.onmessageerror = () => reject(/* @__PURE__ */ new Error("Invalid compute worker message"));
+			w.onmessage = (e) => resolve(e.data);
+			w.postMessage(job);
+		});
+	} finally {
+		if (abort) signal?.removeEventListener("abort", abort);
+		worker?.terminate();
+		URL.revokeObjectURL(url);
+	}
+}
 var block_definitions_default = {
 	extensionName: "TurboWarp-Parallel",
 	blocks: [
@@ -233,6 +537,46 @@ var block_definitions_default = {
 				"type": "STRING",
 				"defaultValue": "last"
 			} }
+		},
+		{
+			"opcode": "arrayCompare",
+			"blockType": "REPORTER",
+			"text": "structured array [NAME] [OP] delta [DELTA] workers [COUNT]",
+			"description": "Read a named JSON array. Compare sum or brightness with sequential execution. Returns JSON or an error.",
+			"arguments": {
+				"NAME": {
+					"type": "STRING",
+					"defaultValue": "pixels"
+				},
+				"OP": {
+					"type": "STRING",
+					"defaultValue": "sum"
+				},
+				"DELTA": {
+					"type": "NUMBER",
+					"defaultValue": 20
+				},
+				"COUNT": {
+					"type": "NUMBER",
+					"defaultValue": 3
+				}
+			}
+		},
+		{
+			"opcode": "computeCompare",
+			"blockType": "REPORTER",
+			"text": "compare brightness [PIXELS] delta [DELTA] via typed blocks",
+			"description": "Compile a bounded brightness program and compare reference and Worker outputs. Input is a JSON byte array.",
+			"arguments": {
+				"PIXELS": {
+					"type": "STRING",
+					"defaultValue": "[0,64,128,255]"
+				},
+				"DELTA": {
+					"type": "NUMBER",
+					"defaultValue": 20
+				}
+			}
 		}
 	]
 };
@@ -1641,7 +1985,51 @@ var ParallelExtension = class {
 	connectTrace(port) {
 		this.port = port;
 	}
+	async compare(task) {
+		this.experiment?.abort();
+		const controller = new AbortController();
+		this.experiment = controller;
+		try {
+			const result = await task(controller.signal);
+			if (controller.signal.aborted) return "";
+			return JSON.stringify(result);
+		} catch (error) {
+			return controller.signal.aborted ? "" : JSON.stringify({ error: String(error) });
+		} finally {
+			if (this.experiment === controller) this.experiment = void 0;
+		}
+	}
+	arrayCompare(a, util) {
+		return this.compare(async (signal) => {
+			if (!this.runtime) throw Error("Runtime unavailable");
+			const read = await structuredArray(this.runtime, util.target, String(a.NAME), signal);
+			const workers = Number(a.COUNT);
+			if (a.OP === "sum") return runArray(read, {
+				operation: "sum",
+				workers
+			}, signal);
+			if (a.OP !== "brightness") throw Error("Expected sum or brightness");
+			return runArray(read, {
+				operation: "brightness",
+				delta: Number(a.DELTA),
+				workers
+			}, signal);
+		});
+	}
+	computeCompare(a) {
+		return this.compare(async (signal) => {
+			const source = String(a.PIXELS);
+			if (source.length > 1e6) throw Error("Input too large");
+			const pixels = JSON.parse(source);
+			const ir = compileBlocks(brightnessBlocks(Number(a.DELTA)));
+			return {
+				sequential: evaluateIR(ir, pixels),
+				parallel: await evaluateWorker(ir, pixels, signal)
+			};
+		});
+	}
 	reset() {
+		this.experiment?.abort();
 		for (const j of this.jobs.values()) {
 			j.pool.cancel();
 			j.abort.abort();

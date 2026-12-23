@@ -22,3 +22,13 @@ Workerを使えない場合は error を読み、main または yield を明示�
 ## 並列実験
 
 [全15単元](https://kubohiroya.github.io/turbowarp-plus-guides-parallel/talk-lessons/)で手順を確認できます。submit の MODE に wasm-main、wasm-static、wasm-dynamic、gpu を指定し、inspect または panel で実行の記録を表示します。[WebGPUの精度と制約](docs/webgpu.ja.md)
+
+## 発展実習
+
+[配列の分割と結合](https://kubohiroya.github.io/turbowarp-parallel/arrays.html)・[ブラウザー実習](https://kubohiroya.github.io/turbowarp-parallel/lab.html)・[計算ブロックの仕様](docs/compute.ja.md)
+
+- structured-data で同じスプライトに名前付き配列 pixels を作り、JSON 値を `[0,64,128,255]` にします。structured array の NAME に pixels、OP に sum、COUNT に 3 を入れると、逐次と並列の合計はどちらも447。brightness と DELTA 20 ならどちらも `[20,84,148,255]` です。名前の解決には共通の named-data レジストリを使います。入力には書き戻しません。
+- compare brightness では同じ配列の JSON を直接渡します。明るさ補正の計算ブロックを型検査し、参照版と1 Worker版を比較します。計算手順を編集するにはブラウザー実習で「計算ブロック」を選びます。
+- どちらも結果を JSON（sequential と parallel）で返し、失敗時は error に理由を返します。発展実習の同時実行は1件です。次の実験を開始するか作品を停止すると前の実験は中止され、空文字を返します。
+
+接続試験には structured-data 0.15.0 と named-data 0.10.0 を使用。ホストが初期化前に STRUCTURED_DATA_MVP と NAMED_DATA_REGISTRY_MVP を有効にし、同一の VM runtime にレジストリが登録されている必要があります。未対応のエディターではブラウザー実習で配列を直接入力してください。通常のマンデルブロ実習にこれらの設定は不要です。

@@ -22,7 +22,12 @@ if (existsSync(cases)) {
     entryPoints: [fileURLToPath(cases)], bundle: true, format: 'iife',
     globalName: 'gpuLab', outfile: fileURLToPath(new URL('gpu-cases.js', output))
   });
+  await build({
+    stdin: {contents: "export * from './src/arrays.ts'; export * from './src/compute.ts';", resolveDir: fileURLToPath(root)},
+    bundle: true, format: 'iife', globalName: 'lab', outfile: fileURLToPath(new URL('lab.js', output))
+  });
 } else {
+  await rm(new URL('lab.html', output), {force: true});
   await rm(new URL('gpu-check.html', output), {force: true});
 }
 console.log('GitHub Pages artifact: _site/');

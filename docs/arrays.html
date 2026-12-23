@@ -1,0 +1,108 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>配列を分けても答えは同じ？｜プラとモコの並列プログラミング</title>
+<style>
+:root{--paper:#f3f6f8;--panel:#fff;--text:#142f42;--ink:#05645b;--tint:#e2f4ef;--line:#c8d7df;--accent:#8b4114}
+@media(prefers-color-scheme:dark){:root{--paper:#10202b;--panel:#192e3b;--text:#edf5fa;--ink:#87ebd6;--tint:#113f3b;--line:#526a77;--accent:#ffc28d}}
+body{margin:0;background:var(--paper);color:var(--text);font:1.05rem/1.85 system-ui,sans-serif;overflow-wrap:anywhere}
+main{max-width:47rem;margin:auto;padding:1.5rem 4% 4rem}
+section{margin:1.5rem 0;background:var(--panel);padding:clamp(1rem,4vw,2rem);border:1px solid var(--line);border-radius:1rem}
+h1,h2,h3{line-height:1.4;margin:0 0 1rem}h1{font-size:clamp(1.8rem,5vw,2.7rem);letter-spacing:-.04em}
+h2{font-size:1.4rem}h3{font-size:1.15rem;margin-top:1.6rem}
+a,summary,b,h3{color:var(--ink)}a{ text-underline-offset:.2em}strong{color:var(--accent)}
+summary{cursor:pointer;font-weight:700;padding:.6rem 0}details{border-top:1px solid var(--line)}
+:focus-visible{outline:3px solid var(--accent);outline-offset:3px}
+nav,.split{display:flex;flex-wrap:wrap;gap:.7rem 1.3rem}
+.split>div{flex:1 1 12rem;padding:.8rem;border-radius:.6rem;text-align:center;background:var(--tint)}
+code{font:1em/1.65 ui-monospace,monospace;font-variant-numeric:tabular-nums}
+ol,ul{padding-left:1.4rem}li+li{margin-top:.5rem}
+.go{display:inline-block;font-weight:bold;color:var(--panel);background:var(--ink);padding:.55rem 1rem;border-radius:.45rem;text-decoration:none}
+@media print{details>*{display:block}section{border:0;padding:0}h2,h3,summary{break-after:avoid}}
+</style>
+</head>
+<body>
+<main>
+<header>
+<a href="./">TurboWarp Parallel</a>　/　並列プログラミング 発展
+<h1>配列を分けても答えは同じ？</h1>
+<p><b>プラ</b>「写真を左右に分けて、二人で明るくしたよ！」<br>
+<strong>モコ</strong>「ぼかすときも同じやり方でいい？ 真ん中に線が出そうだよ」</p>
+<p>どの画素を計算するときに、どの値が必要かな。まずは白黒写真の横一列を、5個の数で表そう。0が黒、255が白だよ。</p>
+<nav aria-label="目次"><a href="#work">分けて計算</a><a href="#depend">境界の実験</a><a href="#try">応用3題</a><a href="#shared">共有メモリ</a></nav>
+</header>
+<section id="work">
+<h2>1　順番に計算してから、分けてみよう</h2>
+<p>入力は <code>[10, 30, 70, 90, 250]</code>。左から順に足すと450。次はブラウザで別々に仕事をする二つの Worker に分けてみよう。端数が出るので、片方が1個多く受け持つよ。</p>
+<div class="split">
+<div><b>左の担当　位置 0〜1</b><br><code>[10, 30]</code><br>小計 40</div>
+<div><b>右の担当　位置 2〜4</b><br><code>[70, 90, 250]</code><br>小計 410</div>
+</div>
+<p>小計をまとめて 40 + 410 = 450。こうして複数の値を一つにまとめる操作を <b>Reduce</b> と呼ぶよ。空の配列の合計は、足しても相手を変えない数の0にする。</p>
+<p>今度は一つずつに20を足して明るくしよう。255を超えるときは255にする。同じ規則を各要素に適用するのが <b>Map</b> だよ。</p>
+<details><summary>右の担当が先に終わったら、どう並べる？</summary>
+<p>右の結果 <code>[90, 110, 255]</code> は位置2から置く。左の結果を位置0から置くと、順番に処理したときと同じ <code>[30, 50, 90, 110, 255]</code>。完了順につなぐと写真の左右が入れ替わるね。空配列なら結果も空配列だよ。</p></details>
+<h3>手元で比べよう</h3>
+<ol>
+<li>実験ページの「数値の配列」に <code>[10, 30, 70, 90, 250]</code> を入れ、分割数を2、補正値を20にする。「明るさ補正」と「合計」を順に選び、そのつど「逐次版とWorker版を実行」を押そう。</li>
+<li>逐次版と並列版で、値の個数、順番、合計を比べよう。最後の数を変えたらどこが変わるかな。</li>
+<li>分割数を3に変えて再実行しよう。結果はどう変わるかな。次に入力を空の配列 <code>[]</code> にして試そう。</li>
+</ol>
+<a class="go" href="lab.html">実験ページを開く →</a>
+<h3>計算中に写真を編集したら？</h3>
+<p>「写真」という名前が同じでも、版番号（revision）が7から8に変わったら、7の答えで8を上書きしてはいけない。次の手順を二人一組で演じてみよう。</p>
+<ol>
+<li>プラは名前の有効範囲を確認し、数値配列という型と版番号を確かめて、その時点の写し（スナップショット）をモコに渡す。</li>
+<li>モコが計算中にプラが入力を編集する。もう一度、今度は編集の代わりに実行を取り消してみる。</li>
+<li>書き戻す直前に同じ対象・版か、実行がまだ有効かを確認する。どちらの回も古い結果は採用しない。新しい入力でやり直そう。</li>
+</ol>
+<details><summary>発展　足し算なら分け方はいつでも自由？</summary>
+<p>正確な整数の足し算では、かっこの位置を変えても答えは同じ。これを<strong>結合則</strong>という。引き算は (8 − 3) − 2 = 3、8 − (3 − 2) = 7 だから成り立たない。</p>
+<p>JavaScript の浮動小数点数では <code>(1e16 + -1e16) + 1</code> は1、<code>1e16 + (-1e16 + 1)</code> は0。大きな値に小さな1を足したときの丸めが原因だよ。再現したいときは分割と結合の順を固定し、許せる誤差を実験の前に決めよう。</p></details>
+</section>
+<section id="depend">
+<h2>2　境界をまたぐ情報を探そう</h2>
+<p>さっきの5個の数を同じ位置で分けるよ。右の担当は左の担当から何を聞けばよいかな。</p>
+<details><summary>Filter　30以上の画素だけを順に残す</summary>
+<p>左は <code>[30]</code>、右は <code>[70, 90, 250]</code>。残すかどうかは一人で決められる。右の出力開始位置は、左が残した個数の1だよ。左が全部落としたら位置0から。全員が落としたら空配列。</p></details>
+<details><summary>Scan　左端からそこまでの合計を並べる</summary>
+<p>左は <code>[10, 40]</code>。右の局所合計 <code>[70, 160, 410]</code> に左の小計40をそれぞれ足す。全体は <code>[10, 40, 110, 200, 450]</code>。先頭の担当が受け取る加算分は0。担当が多いときは、自分より前の小計を全部足した値が必要だよ。</p></details>
+<details><summary>Stencil　左右の隣と自分の平均でぼかす</summary>
+<p>位置2の70をぼかすには、左の担当が持つ30も必要だよ。正解は (30 + 70 + 90) ÷ 3。分割の境目で70を複製すると答えが変わり、写真に筋ができる。</p>
+<p>本当の画像の両端だけ端の値を複製しよう。位置0なら (10 + 10 + 30) ÷ 3。担当の境目では隣の元画素を1個ずつ余分に読み、出力は別の配列に置こう。四捨五入すると <code>[17, 37, 63, 137, 197]</code> になる。</p></details>
+</section>
+<section id="try">
+<h2>3　紙と鉛筆で試す応用3題</h2>
+<p>各自で一度解き、次にペアで分担しよう。共有する入力と、最後にまとめる値を色分けしてみてね。</p>
+<details><summary>素数探索　1〜20を二人で分けよう</summary>
+<p>1〜10と11〜20を担当しよう。2以上の候補 n について、2から始めて d × d ≤ n の間だけ、d で割り切れるかを調べる。割り切れなければ d を1増やす。最後まで約数がなければ残そう。</p>
+<p>左は 2, 3, 5, 7、右は 11, 13, 17, 19。担当範囲の順に連結する Filter だよ。右の担当も2や3で割るのを忘れずに。</p></details>
+<details><summary>行列積　結果の行ごとに分けよう</summary>
+<p>行列 A を <code>[[1,2],[3,4]]</code>、B を <code>[[5,6],[7,8]]</code> とする。Aの行を一つずつ分担して、Bは二人とも全体を読む。Aの列数とBの行数が同じことを確認しよう。</p>
+<p>左上はAの1行目とBの1列目から 1 × 5 + 2 × 7 = 19。対応する数を掛ける Map と、足し合わせる Reduce の組だよ。答えは <code>[[19,22],[43,50]]</code>。</p></details>
+<details><summary>モンテカルロ法　同じ乱数で円周率を見積もろう</summary>
+<p>乱数の種を1に固定する。毎回 <code>5 × 種 + 1</code> を16で割った余りで種を更新し、2回ずつ取り出して (x, y) にしよう。最初の4点は (6,15)、(12,13)、(2,11)、(8,9)。先に全点を作ってから前半と後半に分ける。二人とも種1から始めると同じ点を重複して数えてしまうよ。</p>
+<p>半径16の四分円に入る条件は x² + y² ≤ 256。前半0点、後半2点なので、面積の比から 4 × 2 ÷ 4 = 2 と見積もれる。この簡単な乱数は周期が短く、点も少ない。分担しても逐次版と同じ点を数えたかを確かめる練習だよ。</p></details>
+</section>
+<section id="shared">
+<h2>4　発展　同じメモを同時に書いたら？</h2>
+<p>ここは紙で試せるよ。通常の実習はメッセージでデータを渡すので、共有メモリは不要だよ。</p>
+<p>モコが紙に0を書く。二人がそれぞれその数を読んで1を足し、同じ場所に答えを書こう。二人とも0を読んでから書くと、最後の値はいくつかな。</p>
+<details><summary>競合を防ぐ方法を比べる</summary>
+<p>二人とも1と書くので、1回分の加算が消える。処理が重なる順に結果が左右される<strong>競合</strong>だよ。まずは担当ごとに別の紙に書き、最後に足す方法を試そう。</p>
+<p>共有した整数カウンターを使うなら、共有バッファー上の Int32Array を counts として <code>Atomics.add(counts, 0, 1)</code> を各自が一度ずつ実行する。読み取り・加算・書き込みを一つの不可分な操作にするので、二人の完了後は2になる。複数の欄をまとめて更新する保証はないよ。</p></details>
+<details><summary>排他とデッドロックを体験する</summary>
+<p>赤と青のペンを1本ずつ用意しよう。各ペンを同時に使えるのは一人だけ。これが排他だよ。両方を持つまで返せないルールで、一人が赤、もう一人が青を先に持つと、お互いに待ち続ける。これがデッドロック。全員が赤、次に青の順に取り、使い終わったら必ず返すとどうなるかな。</p></details>
+<h3>先生へ　共有メモリの利用条件</h3>
+<p>ブラウザで SharedArrayBuffer を Worker と共有する実験には安全なコンテキストとクロスオリジン分離が必要です。HTTPSで配信し、例えば COOP を <code>same-origin</code>、COEP を <code>require-corp</code> に設定します。外部リソースの読み込み条件を確認し、<code>crossOriginIsolated</code> が true で SharedArrayBuffer が利用できることを確かめます。条件が整わない環境では通常のメッセージ方式を使います。画面の操作を担うメインスレッドで待ち続ける設計は避けてください。</p>
+</section>
+<footer>
+<h2>ふりかえり</h2>
+<p>「明るくする」と「ぼかす」で、分割の境目の扱いはどう違った？　逐次版と並列版を比べた結果を、入力、分け方、必要だった情報、答えの順に相手に説明しよう。</p>
+<a class="go" href="lab.html">もう一度実験する →</a>
+</footer>
+</main>
+</body>
+</html>

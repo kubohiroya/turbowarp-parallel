@@ -1,3 +1,5 @@
+import { runArray, structuredArray } from './arrays.js';
+import { brightnessBlocks, compileBlocks, evaluateIR, evaluateWorker } from './compute.js';
 import { extensionConfig as config } from './config.js';
 import definitions from './block-definitions.json' with { type: 'json' };
 import { Pool } from './pool.js';
@@ -22,7 +24,52 @@ export class ParallelExtension {
     connectTrace(port) {
         this.port = port;
     }
+    // Only one advanced exercise can publish a result at a time.
+    async compare(task) {
+        this.experiment?.abort();
+        const controller = new AbortController();
+        this.experiment = controller;
+        try {
+            const result = await task(controller.signal);
+            if (controller.signal.aborted)
+                return '';
+            return JSON.stringify(result);
+        }
+        catch (error) {
+            return controller.signal.aborted ? '' : JSON.stringify({ error: String(error) });
+        }
+        finally {
+            if (this.experiment === controller)
+                this.experiment = undefined;
+        }
+    }
+    arrayCompare(a, util) {
+        return this.compare(async (signal) => {
+            if (!this.runtime)
+                throw Error('Runtime unavailable');
+            const read = await structuredArray(this.runtime, util.target, String(a.NAME), signal);
+            const workers = Number(a.COUNT);
+            if (a.OP === 'sum')
+                return runArray(read, { operation: 'sum', workers }, signal);
+            if (a.OP !== 'brightness')
+                throw Error('Expected sum or brightness');
+            return runArray(read, { operation: 'brightness', delta: Number(a.DELTA), workers }, signal);
+        });
+    }
+    computeCompare(a) {
+        return this.compare(async (signal) => {
+            const source = String(a.PIXELS);
+            if (source.length > 1000000)
+                throw Error('Input too large');
+            const pixels = JSON.parse(source);
+            const ir = compileBlocks(brightnessBlocks(Number(a.DELTA)));
+            const sequential = evaluateIR(ir, pixels);
+            const parallel = await evaluateWorker(ir, pixels, signal);
+            return { sequential, parallel };
+        });
+    }
     reset() {
+        this.experiment?.abort();
         for (const j of this.jobs.values()) {
             j.pool.cancel();
             j.abort.abort();

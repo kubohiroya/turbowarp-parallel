@@ -21,6 +21,10 @@ export declare class ParallelExtension {
     private threads;
     constructor(scratch: ScratchApi);
     connectTrace(port?: TracePort): void;
+    private experiment?;
+    private compare;
+    arrayCompare(a: Args, util: Util): Promise<string>;
+    computeCompare(a: Args): Promise<string>;
     reset(): void;
     getInfo(): {
         id: string;
@@ -40,14 +44,11 @@ export declare class ParallelExtension {
                 } | {
                     type: string;
                     defaultValue: number;
-                } | {
-                    type: string;
-                    defaultValue: number;
                 };
             };
         }[];
     };
-    available(a: Args): "WebGPU unavailable" | "probe on run" | "WebAssembly unavailable" | "Worker unavailable" | "yes" | "unsupported";
+    available(a: Args): "yes" | "WebGPU unavailable" | "probe on run" | "WebAssembly unavailable" | "Worker unavailable" | "unsupported";
     cores(): number;
     last(_: Args, u: Util): number;
     eventJob(_: Args, u: Util): number;
