@@ -1,0 +1,175 @@
+{
+  "formatVersion": 1,
+  "id": "kubohiroyaparallel",
+  "blocks": [
+    {
+      "opcode": "abort",
+      "blockType": "COMMAND",
+      "arguments": [
+        {
+          "id": "ID",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "allDone",
+      "blockType": "HAT",
+      "arguments": []
+    },
+    {
+      "opcode": "available",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "NAME",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "completed",
+      "blockType": "HAT",
+      "arguments": []
+    },
+    {
+      "opcode": "cores",
+      "blockType": "REPORTER",
+      "arguments": []
+    },
+    {
+      "opcode": "eventJob",
+      "blockType": "REPORTER",
+      "arguments": []
+    },
+    {
+      "opcode": "failed",
+      "blockType": "HAT",
+      "arguments": []
+    },
+    {
+      "opcode": "idle",
+      "blockType": "HAT",
+      "arguments": []
+    },
+    {
+      "opcode": "last",
+      "blockType": "REPORTER",
+      "arguments": []
+    },
+    {
+      "opcode": "metric",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "FIELD",
+          "type": "STRING"
+        },
+        {
+          "id": "ID",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "pixel",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "ID",
+          "type": "STRING"
+        },
+        {
+          "id": "X",
+          "type": "NUMBER"
+        },
+        {
+          "id": "Y",
+          "type": "NUMBER"
+        }
+      ]
+    },
+    {
+      "opcode": "show",
+      "blockType": "COMMAND",
+      "arguments": [
+        {
+          "id": "ID",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "submit",
+      "blockType": "COMMAND",
+      "arguments": [
+        {
+          "id": "COUNT",
+          "type": "NUMBER"
+        },
+        {
+          "id": "FROM",
+          "type": "NUMBER"
+        },
+        {
+          "id": "ITER",
+          "type": "NUMBER"
+        },
+        {
+          "id": "MODE",
+          "type": "STRING"
+        },
+        {
+          "id": "ROWS",
+          "type": "NUMBER"
+        },
+        {
+          "id": "SEND",
+          "type": "STRING"
+        },
+        {
+          "id": "SIZE",
+          "type": "NUMBER"
+        },
+        {
+          "id": "TO",
+          "type": "NUMBER"
+        }
+      ]
+    },
+    {
+      "opcode": "task",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "FIELD",
+          "type": "STRING"
+        },
+        {
+          "id": "ID",
+          "type": "STRING"
+        },
+        {
+          "id": "TASK",
+          "type": "NUMBER"
+        }
+      ]
+    },
+    {
+      "opcode": "waitAll",
+      "blockType": "COMMAND",
+      "arguments": []
+    },
+    {
+      "opcode": "waitJob",
+      "blockType": "COMMAND",
+      "arguments": [
+        {
+          "id": "ID",
+          "type": "STRING"
+        }
+      ]
+    }
+  ],
+  "menus": []
+}
