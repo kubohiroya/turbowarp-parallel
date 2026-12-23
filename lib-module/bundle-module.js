@@ -974,7 +974,7 @@ var ParallelExtension = class {
       case "actual":
         return j.rows ? j.mode : "";
       case "ms":
-        return m.ms;
+        return j.state === "done" ? Math.round(m.ms * 100) / 100 : "";
       case "bytes":
         return j.count ? m.bytes : 0;
       case "frame":

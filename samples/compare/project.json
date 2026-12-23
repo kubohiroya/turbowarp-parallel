@@ -42,7 +42,7 @@
       "blocks": {
         "start": {
           "opcode": "event_whenflagclicked",
-          "next": "job0",
+          "next": "resetms0",
           "parent": null,
           "inputs": {},
           "fields": {},
@@ -54,7 +54,7 @@
         "job0": {
           "opcode": "kubohiroyaparallel_submit",
           "next": "wait0",
-          "parent": "start",
+          "parent": "resetstate",
           "inputs": {
             "SIZE": [
               1,
@@ -934,6 +934,160 @@
           "parent": "stamp",
           "inputs": {},
           "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "resetms0": {
+          "opcode": "data_setvariableto",
+          "parent": "start",
+          "next": "resetms1",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Main ms",
+              "ms0"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "resetms1": {
+          "opcode": "data_setvariableto",
+          "parent": "resetms0",
+          "next": "resetms2",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Yield ms",
+              "ms1"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "resetms2": {
+          "opcode": "data_setvariableto",
+          "parent": "resetms1",
+          "next": "resetms3",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "1 worker ms",
+              "ms2"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "resetms3": {
+          "opcode": "data_setvariableto",
+          "parent": "resetms2",
+          "next": "resetms4",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "4 fixed ms",
+              "ms3"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "resetms4": {
+          "opcode": "data_setvariableto",
+          "parent": "resetms3",
+          "next": "resetmatch",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "4 queue ms",
+              "ms4"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "resetmatch": {
+          "opcode": "data_setvariableto",
+          "parent": "resetms4",
+          "next": "resetstate",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Same pixels?",
+              "match"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "resetstate": {
+          "opcode": "data_setvariableto",
+          "parent": "resetmatch",
+          "next": "job0",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                "running"
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Status",
+              "state"
+            ]
+          },
           "shadow": false,
           "topLevel": false
         }

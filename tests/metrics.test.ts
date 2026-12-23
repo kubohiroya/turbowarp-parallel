@@ -40,3 +40,46 @@ describe('timing and job identity', () => {
     expect(api.last({}, a)).toBe(0);
   });
 });
+
+it('keeps a bounded result cache and never changes pixels for a throwing observer', async () => {
+  const api = new ParallelExtension({} as ScratchApi);
+  const u = { thread: {}, target: { id: 'Stage' } };
+  const args = { SIZE: 12, FROM: 0, TO: -1, MODE: 'main', ITER: 32, COUNT: 1, ROWS: 3, SEND: 'copy' };
+  api.submit(args, u);
+  await api.waitAll({}, u);
+  const first = api.pixel({ ID: 1, X: 1, Y: 0 }, u);
+  api.connectTrace({
+    hasSubscribers: () => true,
+    emit: () => {
+      throw Error('unmounted');
+    },
+  });
+  for (let i = 0; i < 16; i++) {
+    api.submit(args, u);
+    await api.waitAll({}, u);
+  }
+  expect(api.metric({ ID: 1, FIELD: 'state' }, u)).toBe('unknown job');
+  expect(api.pixel({ ID: 'last', X: 1, Y: 0 }, u)).toBe(first);
+});
+
+it('binds completion to the right target and event thread', async () => {
+  const eventThread = {};
+  const a = { thread: {}, target: { id: 'A' } };
+  const calls: string[] = [];
+  const api = new ParallelExtension({
+    vm: {
+      runtime: {
+        startHats(name: string, _: object, target: object) {
+          expect(target).toBe(a.target);
+          calls.push(name);
+          return name.endsWith('_completed') ? [eventThread] : [];
+        },
+      },
+    },
+  } as unknown as ScratchApi);
+  api.submit({ SIZE: 10, FROM: 0, TO: -1, MODE: 'main', ITER: 8, COUNT: 1, ROWS: 3, SEND: 'copy' }, a);
+  await api.waitAll({}, a);
+  expect(calls).toEqual(['kubohiroyaparallel_completed', 'kubohiroyaparallel_idle', 'kubohiroyaparallel_allDone']);
+  expect(api.eventJob({}, { thread: eventThread, target: a.target })).toBe(1);
+  expect(api.eventJob({}, a)).toBe(0);
+});

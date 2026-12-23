@@ -940,7 +940,7 @@ var ParallelExtension = class {
 			case "error": return j.error;
 			case "requested": return j.mode;
 			case "actual": return j.rows ? j.mode : "";
-			case "ms": return m.ms;
+			case "ms": return j.state === "done" ? Math.round(m.ms * 100) / 100 : "";
 			case "bytes": return j.count ? m.bytes : 0;
 			case "frame": return m.frame || "";
 			case "workers": return new Set([...m.tasks.values()].map((t) => t.worker).filter(Boolean)).size;
