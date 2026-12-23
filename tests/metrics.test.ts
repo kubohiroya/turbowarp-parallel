@@ -83,3 +83,27 @@ it('binds completion to the right target and event thread', async () => {
   expect(api.eventJob({}, { thread: eventThread, target: a.target })).toBe(1);
   expect(api.eventJob({}, a)).toBe(0);
 });
+
+it('replays a v2 trace in delivery order including cancellation and startup failure', async () => {
+  const {default: fixture} = await import('./fixtures/parallel-trace-v2.json');
+  const {version, runId, targetId, threadId, name, op, mode, transport, diffVersion, columns, events} = fixture;
+  const records: unknown[] = [];
+  const sink: import('../src/metrics.js').TracePort = {
+    hasSubscribers: source => source.targetId === targetId && source.name === name,
+    emit: (header, detail) => records.push({version: 1, runId, sequence: records.length + 1, ...header, ...detail()}),
+  };
+  const jobs = [1, 2, 3].map(job => new Metrics(job, targetId, threadId, mode, sink));
+  for (const row of events) {
+    const values = Object.fromEntries(columns.map((k, i) => [k, row[i]]));
+    const {job, sequence, ...event} = values;
+    const m = jobs[Number(job) - 1]!;
+    m.record({...event, transport} as import('../src/pool.js').PoolEvent);
+    expect(records.at(-1)).toEqual({version, runId, sequence, targetId, threadId, name, op,
+      diff: {version: diffVersion, job, mode, transport, ...event}});
+  }
+  expect(jobs.map(m => [m.sentBytes, m.receivedBytes])).toEqual([[108, 32], [54, 0], [0, 0]]);
+  expect(jobs[0]!.duration('started', 'finished')).toBe(8);
+  expect(jobs[0]!.duration('assigned', 'received')).toBe(14);
+  expect(jobs[1]!.duration('started', 'finished')).toBe('');
+  expect(jobs[2]!.duration('queued', 'assigned')).toBe('');
+});

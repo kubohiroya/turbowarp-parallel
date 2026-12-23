@@ -39,3 +39,16 @@ it('separates a cancelled band from an outstanding one', () => {
     { task: 1, work: 0, bytes: 0 },
   ]);
 });
+
+it('reports discarded history and keeps the full prefix in the surviving frame', () => {
+  const m = new Metrics(9, 'stage', 'script', 'dynamic');
+  for (const task of [1, 2]) {
+    const band = { task, worker: 1, start: task - 1, end: task, bytes: 4 };
+    for (const kind of ['queued', 'received', 'drawn'] as const)
+      m.record({ ...band, kind, time: task });
+  }
+  const replay = timeline(m, 1);
+  expect(replay.dropped).toBe(1);
+  expect(replay.ends.map(r => r.id)).toEqual([2]);
+  expect(replay.frames[1]).toEqual({ task: 2, bytes: 8, work: 0 });
+});

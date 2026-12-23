@@ -18,6 +18,10 @@ export interface PoolEvent extends Band {
     time: number;
     /** Size of this task's output, not a cumulative counter. */
     bytes: number;
+    /** Directional payload deltas, counted only on assignment / successful receipt. */
+    sentBytes?: number;
+    receivedBytes?: number;
+    transport?: 'copy' | 'transfer';
     /** Per-band Wasm setup and output copy, excluded from the compute interval. */
     initMs?: number;
     copyMs?: number;

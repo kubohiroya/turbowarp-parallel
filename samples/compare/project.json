@@ -35,6 +35,14 @@
         "clock": [
           "Clock",
           ""
+        ],
+        "reason": [
+          "Error / 理由",
+          ""
+        ],
+        "hint": [
+          "Try / 実習",
+          ""
         ]
       },
       "lists": {},
@@ -54,7 +62,7 @@
         "job0": {
           "opcode": "kubohiroyaparallel_submit",
           "next": "wait0",
-          "parent": "resetstate",
+          "parent": "resethint",
           "inputs": {
             "SIZE": [
               1,
@@ -413,7 +421,7 @@
         },
         "wait2": {
           "opcode": "kubohiroyaparallel_waitJob",
-          "next": "show2",
+          "next": "check2",
           "parent": "job2",
           "inputs": {
             "ID": [
@@ -431,7 +439,7 @@
         "show2": {
           "opcode": "kubohiroyaparallel_show",
           "next": "setms2",
-          "parent": "wait2",
+          "parent": "check2",
           "inputs": {
             "ID": [
               1,
@@ -560,7 +568,7 @@
         },
         "wait3": {
           "opcode": "kubohiroyaparallel_waitJob",
-          "next": "show3",
+          "next": "check3",
           "parent": "job3",
           "inputs": {
             "ID": [
@@ -578,7 +586,7 @@
         "show3": {
           "opcode": "kubohiroyaparallel_show",
           "next": "setms3",
-          "parent": "wait3",
+          "parent": "check3",
           "inputs": {
             "ID": [
               1,
@@ -707,7 +715,7 @@
         },
         "wait4": {
           "opcode": "kubohiroyaparallel_waitJob",
-          "next": "show4",
+          "next": "check4",
           "parent": "job4",
           "inputs": {
             "ID": [
@@ -725,7 +733,7 @@
         "show4": {
           "opcode": "kubohiroyaparallel_show",
           "next": "setms4",
-          "parent": "wait4",
+          "parent": "check4",
           "inputs": {
             "ID": [
               1,
@@ -1072,7 +1080,7 @@
         "resetstate": {
           "opcode": "data_setvariableto",
           "parent": "resetmatch",
-          "next": "job0",
+          "next": "resetreason",
           "inputs": {
             "VALUE": [
               1,
@@ -1090,6 +1098,581 @@
           },
           "shadow": false,
           "topLevel": false
+        },
+        "resetreason": {
+          "opcode": "data_setvariableto",
+          "next": "resethint",
+          "parent": "resetstate",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Error / 理由",
+              "reason"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "resethint": {
+          "opcode": "data_setvariableto",
+          "next": "job0",
+          "parent": "resetreason",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Try / 実習",
+              "hint"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "check2": {
+          "opcode": "control_if",
+          "next": "show2",
+          "parent": "wait2",
+          "inputs": {
+            "CONDITION": [
+              2,
+              "failed2"
+            ],
+            "SUBSTACK": [
+              2,
+              "status2"
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "failed2": {
+          "opcode": "operator_equals",
+          "next": null,
+          "parent": "check2",
+          "inputs": {
+            "OPERAND1": [
+              3,
+              "result2",
+              [
+                10,
+                ""
+              ]
+            ],
+            "OPERAND2": [
+              1,
+              [
+                10,
+                "failed"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "result2": {
+          "opcode": "kubohiroyaparallel_metric",
+          "next": null,
+          "parent": "failed2",
+          "inputs": {
+            "ID": [
+              1,
+              [
+                10,
+                "last"
+              ]
+            ],
+            "FIELD": [
+              1,
+              [
+                10,
+                "state"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "status2": {
+          "opcode": "data_setvariableto",
+          "next": "why2",
+          "parent": "check2",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                "Worker failed"
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Status",
+              "state"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "why2": {
+          "opcode": "data_setvariableto",
+          "next": "try2",
+          "parent": "status2",
+          "inputs": {
+            "VALUE": [
+              3,
+              "error2",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Error / 理由",
+              "reason"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "error2": {
+          "opcode": "kubohiroyaparallel_metric",
+          "next": null,
+          "parent": "why2",
+          "inputs": {
+            "ID": [
+              1,
+              [
+                10,
+                "last"
+              ]
+            ],
+            "FIELD": [
+              1,
+              [
+                10,
+                "error"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "try2": {
+          "opcode": "data_setvariableto",
+          "next": "stop2",
+          "parent": "why2",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                "main / yield の時間と時計を比べよう"
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Try / 実習",
+              "hint"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "stop2": {
+          "opcode": "control_stop",
+          "next": null,
+          "parent": "try2",
+          "inputs": {},
+          "fields": {
+            "STOP_OPTION": [
+              "this script",
+              null
+            ]
+          },
+          "shadow": false,
+          "topLevel": false,
+          "mutation": {
+            "tagName": "mutation",
+            "children": [],
+            "hasnext": "false"
+          }
+        },
+        "check3": {
+          "opcode": "control_if",
+          "next": "show3",
+          "parent": "wait3",
+          "inputs": {
+            "CONDITION": [
+              2,
+              "failed3"
+            ],
+            "SUBSTACK": [
+              2,
+              "status3"
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "failed3": {
+          "opcode": "operator_equals",
+          "next": null,
+          "parent": "check3",
+          "inputs": {
+            "OPERAND1": [
+              3,
+              "result3",
+              [
+                10,
+                ""
+              ]
+            ],
+            "OPERAND2": [
+              1,
+              [
+                10,
+                "failed"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "result3": {
+          "opcode": "kubohiroyaparallel_metric",
+          "next": null,
+          "parent": "failed3",
+          "inputs": {
+            "ID": [
+              1,
+              [
+                10,
+                "last"
+              ]
+            ],
+            "FIELD": [
+              1,
+              [
+                10,
+                "state"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "status3": {
+          "opcode": "data_setvariableto",
+          "next": "why3",
+          "parent": "check3",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                "Worker failed"
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Status",
+              "state"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "why3": {
+          "opcode": "data_setvariableto",
+          "next": "try3",
+          "parent": "status3",
+          "inputs": {
+            "VALUE": [
+              3,
+              "error3",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Error / 理由",
+              "reason"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "error3": {
+          "opcode": "kubohiroyaparallel_metric",
+          "next": null,
+          "parent": "why3",
+          "inputs": {
+            "ID": [
+              1,
+              [
+                10,
+                "last"
+              ]
+            ],
+            "FIELD": [
+              1,
+              [
+                10,
+                "error"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "try3": {
+          "opcode": "data_setvariableto",
+          "next": "stop3",
+          "parent": "why3",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                "main / yield の時間と時計を比べよう"
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Try / 実習",
+              "hint"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "stop3": {
+          "opcode": "control_stop",
+          "next": null,
+          "parent": "try3",
+          "inputs": {},
+          "fields": {
+            "STOP_OPTION": [
+              "this script",
+              null
+            ]
+          },
+          "shadow": false,
+          "topLevel": false,
+          "mutation": {
+            "tagName": "mutation",
+            "children": [],
+            "hasnext": "false"
+          }
+        },
+        "check4": {
+          "opcode": "control_if",
+          "next": "show4",
+          "parent": "wait4",
+          "inputs": {
+            "CONDITION": [
+              2,
+              "failed4"
+            ],
+            "SUBSTACK": [
+              2,
+              "status4"
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "failed4": {
+          "opcode": "operator_equals",
+          "next": null,
+          "parent": "check4",
+          "inputs": {
+            "OPERAND1": [
+              3,
+              "result4",
+              [
+                10,
+                ""
+              ]
+            ],
+            "OPERAND2": [
+              1,
+              [
+                10,
+                "failed"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "result4": {
+          "opcode": "kubohiroyaparallel_metric",
+          "next": null,
+          "parent": "failed4",
+          "inputs": {
+            "ID": [
+              1,
+              [
+                10,
+                "last"
+              ]
+            ],
+            "FIELD": [
+              1,
+              [
+                10,
+                "state"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "status4": {
+          "opcode": "data_setvariableto",
+          "next": "why4",
+          "parent": "check4",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                "Worker failed"
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Status",
+              "state"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "why4": {
+          "opcode": "data_setvariableto",
+          "next": "try4",
+          "parent": "status4",
+          "inputs": {
+            "VALUE": [
+              3,
+              "error4",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Error / 理由",
+              "reason"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "error4": {
+          "opcode": "kubohiroyaparallel_metric",
+          "next": null,
+          "parent": "why4",
+          "inputs": {
+            "ID": [
+              1,
+              [
+                10,
+                "last"
+              ]
+            ],
+            "FIELD": [
+              1,
+              [
+                10,
+                "error"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "try4": {
+          "opcode": "data_setvariableto",
+          "next": "stop4",
+          "parent": "why4",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                "main / yield の時間と時計を比べよう"
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "Try / 実習",
+              "hint"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "stop4": {
+          "opcode": "control_stop",
+          "next": null,
+          "parent": "try4",
+          "inputs": {},
+          "fields": {
+            "STOP_OPTION": [
+              "this script",
+              null
+            ]
+          },
+          "shadow": false,
+          "topLevel": false,
+          "mutation": {
+            "tagName": "mutation",
+            "children": [],
+            "hasnext": "false"
+          }
         }
       },
       "comments": {},
@@ -1127,7 +1710,7 @@
       "width": 0,
       "height": 0,
       "x": 17,
-      "y": 85,
+      "y": 77,
       "visible": true,
       "sliderMin": 0,
       "sliderMax": 100,
@@ -1145,7 +1728,7 @@
       "width": 0,
       "height": 0,
       "x": 17,
-      "y": 117,
+      "y": 104,
       "visible": true,
       "sliderMin": 0,
       "sliderMax": 100,
@@ -1163,7 +1746,7 @@
       "width": 0,
       "height": 0,
       "x": 17,
-      "y": 149,
+      "y": 131,
       "visible": true,
       "sliderMin": 0,
       "sliderMax": 100,
@@ -1181,7 +1764,7 @@
       "width": 0,
       "height": 0,
       "x": 17,
-      "y": 181,
+      "y": 158,
       "visible": true,
       "sliderMin": 0,
       "sliderMax": 100,
@@ -1199,7 +1782,7 @@
       "width": 0,
       "height": 0,
       "x": 17,
-      "y": 213,
+      "y": 185,
       "visible": true,
       "sliderMin": 0,
       "sliderMax": 100,
@@ -1217,7 +1800,7 @@
       "width": 0,
       "height": 0,
       "x": 17,
-      "y": 245,
+      "y": 212,
       "visible": true,
       "sliderMin": 0,
       "sliderMax": 100,
@@ -1235,7 +1818,7 @@
       "width": 0,
       "height": 0,
       "x": 17,
-      "y": 277,
+      "y": 239,
       "visible": true,
       "sliderMin": 0,
       "sliderMax": 100,
@@ -1253,7 +1836,43 @@
       "width": 0,
       "height": 0,
       "x": 17,
-      "y": 309,
+      "y": 266,
+      "visible": true,
+      "sliderMin": 0,
+      "sliderMax": 100,
+      "isDiscrete": true
+    },
+    {
+      "id": "reason",
+      "mode": "default",
+      "opcode": "data_variable",
+      "params": {
+        "VARIABLE": "Error / 理由"
+      },
+      "spriteName": null,
+      "value": "",
+      "width": 0,
+      "height": 0,
+      "x": 17,
+      "y": 293,
+      "visible": true,
+      "sliderMin": 0,
+      "sliderMax": 100,
+      "isDiscrete": true
+    },
+    {
+      "id": "hint",
+      "mode": "default",
+      "opcode": "data_variable",
+      "params": {
+        "VARIABLE": "Try / 実習"
+      },
+      "spriteName": null,
+      "value": "",
+      "width": 0,
+      "height": 0,
+      "x": 17,
+      "y": 320,
       "visible": true,
       "sliderMin": 0,
       "sliderMax": 100,

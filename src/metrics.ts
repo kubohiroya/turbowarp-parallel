@@ -14,6 +14,8 @@ export class Metrics {
   initMs?: number;
   copyMs?: number;
   bytes = 0;
+  sentBytes = 0;
+  receivedBytes = 0;
   frame = 0;
   ms = 0;
   constructor(
@@ -24,7 +26,13 @@ export class Metrics {
     readonly sink?: TracePort,
   ) {}
   record(e: PoolEvent) {
-    const t: Times = this.tasks.get(e.task) ?? {};
+    const t: Times = this.tasks.get(e.task) ?? { sentBytes: 0, receivedBytes: 0 };
+    const sentBytes = e.sentBytes ?? 0;
+    const receivedBytes = e.receivedBytes ?? 0;
+    this.sentBytes += sentBytes;
+    this.receivedBytes += receivedBytes;
+    t.sentBytes = (t.sentBytes ?? 0) + sentBytes;
+    t.receivedBytes = (t.receivedBytes ?? 0) + receivedBytes;
     Object.assign(t, { start: e.start, end: e.end, worker: e.worker, [e.kind]: e.time });
     if (e.kind === 'received') {
       t.bytes = e.bytes;
@@ -43,7 +51,7 @@ export class Metrics {
     try {
       if (this.sink?.hasSubscribers(key))
         this.sink.emit({ ...key, threadId: this.threadId, op: 'mark' }, () => ({
-          diff: { version: 1, job: this.job, mode: this.mode, ...e },
+          diff: { version: 2, job: this.job, mode: this.mode, ...e, sentBytes, receivedBytes },
         }));
     } catch {
       /* A detached viewer cannot interrupt a job. */

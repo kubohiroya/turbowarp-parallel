@@ -279,6 +279,10 @@ export class ParallelExtension {
                 return j.rows ? j.mode : '';
             case 'ms':
                 return j.state === 'done' ? Math.round(m.ms * 100) / 100 : '';
+            case 'sentBytes':
+                return m.sentBytes;
+            case 'receivedBytes':
+                return m.receivedBytes;
             case 'bytes':
                 return j.count || j.mode === 'gpu' ? m.bytes : 0;
             case 'frame':

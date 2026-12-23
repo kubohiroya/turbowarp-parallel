@@ -1,4 +1,4 @@
-/* global document */
+/* global document, performance, Event */
 import { createRequire } from 'node:module';
 import process from 'node:process';
 import assert from 'node:assert/strict';
@@ -52,11 +52,22 @@ try {
         buttons.find((b) => b.textContent === '前へ').click();
         if (+slider.value !== metric('tasks') - 1) throw Error('cursor');
         buttons.find((b) => b.textContent === '次へ').click();
+        // Profile the actual Canvas and DOM cursor update, excluding worker and GPU time.
+        const costs = [];
+        for (let i = 0; i < 110; i++) {
+          slider.value = String(i % (metric('tasks') + 1));
+          const start = performance.now();
+          slider.dispatchEvent(new Event('input'));
+          root.getBoundingClientRect();
+          if (i >= 10) costs.push(performance.now() - start);
+        }
+        costs.sort((a, b) => a - b);
+        results.push([MODE, view, metric('tasks'), before, { median: costs[49], p95: costs[94] }]);
         buttons.find((b) => b.textContent === '閉じる').click();
       }
       if (document.querySelector('section') || before !== metric('ms') || metric('match') !== 'yes')
         throw Error('observer changed job');
-      results.push([MODE, view, metric('tasks'), before]);
+      if (!view) results.push([MODE, view, metric('tasks'), before]);
     }
     a.reset();
     return results;

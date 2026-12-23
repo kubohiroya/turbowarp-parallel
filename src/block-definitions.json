@@ -102,7 +102,7 @@
       "opcode": "metric",
       "blockType": "REPORTER",
       "text": "job [ID] field [FIELD]",
-      "description": "state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, frame, progress, tasks, workers, speedup, efficiency, median or match. Also mismatch, firstMismatch, wasmInit, wasmCopy, gpuInit, gpuUpload, gpuCompute, gpuReadback, display, withDisplay.",
+      "description": "state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, sentBytes (Worker arguments as UTF-8 JSON), receivedBytes (Worker RGBA), frame, progress, tasks, workers, speedup, efficiency, median or match. Also mismatch, firstMismatch, wasmInit, wasmCopy, gpuInit, gpuUpload, gpuCompute, gpuReadback, display, withDisplay.",
       "arguments": {
         "ID": {
           "type": "STRING",
@@ -118,7 +118,7 @@
       "opcode": "task",
       "blockType": "REPORTER",
       "text": "job [ID] task [TASK] field [FIELD]",
-      "description": "One-based task. Inspect start, end, worker, bytes and lifecycle timestamps.",
+      "description": "One-based task. Inspect start, end, worker, bytes, sentBytes, receivedBytes and lifecycle timestamps.",
       "arguments": {
         "ID": {
           "type": "STRING",

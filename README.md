@@ -9,6 +9,7 @@ Compare scheduling strategies for a Mandelbrot image in TurboWarp Plus. Measure 
 ## What it does
 
 Open [compare.sb3](samples/compare.sb3) in Plus Editor. Inspect the embedded JS, allow unsandboxed execution for this trusted build and click the green flag. The demo runs main, yield, one Worker, four static Workers and a dynamic queue. Expect “Same pixels?” to read “yes” and “Status” to read “done”. Change COUNT or ROWS on a submit block, stop and repeat. Time depends on the device.
+If a Worker fails, read Error and Try. Compare Main ms and Yield ms and watch the clock during those first two runs. Later Worker runs are skipped. The green flag clears the message and retries.
 
 After Pages deployment: [open in TurboWarp](https://turbowarp.org/editor?project_url=https://kubohiroya.github.io/turbowarp-parallel/samples/compare.sb3) · [SB3](https://kubohiroya.github.io/turbowarp-parallel/samples/compare.sb3).
 
@@ -102,7 +103,7 @@ Stop work and settle waiters.
 
 ### `job [ID] field [FIELD]`
 
-state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, frame, progress, tasks, workers, speedup, efficiency, median or match. Also mismatch, firstMismatch, wasmInit, wasmCopy, gpuInit, gpuUpload, gpuCompute, gpuReadback, display, withDisplay.
+state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, sentBytes (Worker arguments as UTF-8 JSON), receivedBytes (Worker RGBA), frame, progress, tasks, workers, speedup, efficiency, median or match. Also mismatch, firstMismatch, wasmInit, wasmCopy, gpuInit, gpuUpload, gpuCompute, gpuReadback, display, withDisplay.
 
 | Property | Value |
 |---|---|
@@ -113,7 +114,7 @@ state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, fram
 
 ### `job [ID] task [TASK] field [FIELD]`
 
-One-based task. Inspect start, end, worker, bytes and lifecycle timestamps.
+One-based task. Inspect start, end, worker, bytes, sentBytes, receivedBytes and lifecycle timestamps.
 
 | Property | Value |
 |---|---|
