@@ -236,7 +236,7 @@ var block_definitions_default = {
 		}
 	]
 };
-// ../../workspace/scratch/aa9abd011946/p1/node_modules/.pnpm/comlink@4.4.2/node_modules/comlink/dist/esm/comlink.mjs
+// node_modules/.pnpm/comlink@4.4.2/node_modules/comlink/dist/esm/comlink.mjs
 /**
 * @license
 * Copyright 2019 Google LLC
@@ -1335,7 +1335,7 @@ async function renderGPU(p, start, end, signal, inspectAdapter) {
 		device.destroy();
 	}
 }
-// ../node_modules/@kubohiroya/turbowarp-algorithm-trace/dist/history.js
+// node_modules/.pnpm/@kubohiroya+turbowarp-algorithm-trace@0.2.0/node_modules/@kubohiroya/turbowarp-algorithm-trace/dist/history.js
 var empty = () => ({
 	read: 0,
 	write: 0,

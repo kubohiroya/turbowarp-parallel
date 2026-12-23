@@ -245,7 +245,7 @@ var block_definitions_default = {
   ]
 };
 
-// ../../workspace/scratch/aa9abd011946/p1/node_modules/.pnpm/comlink@4.4.2/node_modules/comlink/dist/esm/comlink.mjs
+// node_modules/.pnpm/comlink@4.4.2/node_modules/comlink/dist/esm/comlink.mjs
 var proxyMarker = Symbol("Comlink.proxy");
 var createEndpoint = Symbol("Comlink.endpoint");
 var releaseProxy = Symbol("Comlink.releaseProxy");
@@ -1034,7 +1034,7 @@ async function renderGPU(p, start, end, signal, inspectAdapter) {
   }
 }
 
-// ../node_modules/@kubohiroya/turbowarp-algorithm-trace/dist/history.js
+// node_modules/.pnpm/@kubohiroya+turbowarp-algorithm-trace@0.2.0/node_modules/@kubohiroya/turbowarp-algorithm-trace/dist/history.js
 var empty = () => ({ read: 0, write: 0, insert: 0, delete: 0, swap: 0, compare: 0, failed: 0 });
 function createHistory({ limit = 1e3, capacity = 2097152 } = {}) {
   if (!Number.isSafeInteger(limit) || limit < 0 || !Number.isSafeInteger(capacity) || capacity < 0) {
@@ -1085,7 +1085,7 @@ function createHistory({ limit = 1e3, capacity = 2097152 } = {}) {
   };
 }
 
-// ../node_modules/@kubohiroya/turbowarp-algorithm-trace/dist/index.js
+// node_modules/.pnpm/@kubohiroya+turbowarp-algorithm-trace@0.2.0/node_modules/@kubohiroya/turbowarp-algorithm-trace/dist/index.js
 var key = Symbol.for("@kubohiroya/turbowarp-algorithm-trace/v1");
 
 // src/viewer.ts
