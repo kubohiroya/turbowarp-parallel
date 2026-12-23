@@ -24,6 +24,8 @@ export declare class Metrics {
     initMs?: number;
     copyMs?: number;
     bytes: number;
+    sentBytes: number;
+    receivedBytes: number;
     frame: number;
     ms: number;
     constructor(job: number, targetId: string, threadId: string, mode: string, sink?: TracePort | undefined);

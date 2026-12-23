@@ -7,11 +7,19 @@ export class Metrics {
         this.sink = sink;
         this.tasks = new Map();
         this.bytes = 0;
+        this.sentBytes = 0;
+        this.receivedBytes = 0;
         this.frame = 0;
         this.ms = 0;
     }
     record(e) {
-        const t = this.tasks.get(e.task) ?? {};
+        const t = this.tasks.get(e.task) ?? { sentBytes: 0, receivedBytes: 0 };
+        const sentBytes = e.sentBytes ?? 0;
+        const receivedBytes = e.receivedBytes ?? 0;
+        this.sentBytes += sentBytes;
+        this.receivedBytes += receivedBytes;
+        t.sentBytes = (t.sentBytes ?? 0) + sentBytes;
+        t.receivedBytes = (t.receivedBytes ?? 0) + receivedBytes;
         Object.assign(t, { start: e.start, end: e.end, worker: e.worker, [e.kind]: e.time });
         if (e.kind === 'received') {
             t.bytes = e.bytes;
@@ -30,7 +38,7 @@ export class Metrics {
         try {
             if (this.sink?.hasSubscribers(key))
                 this.sink.emit({ ...key, threadId: this.threadId, op: 'mark' }, () => ({
-                    diff: { version: 1, job: this.job, mode: this.mode, ...e },
+                    diff: { version: 2, job: this.job, mode: this.mode, ...e, sentBytes, receivedBytes },
                 }));
         }
         catch {

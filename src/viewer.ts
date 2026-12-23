@@ -1,3 +1,4 @@
+import { createHistory } from '@kubohiroya/turbowarp-algorithm-trace';
 import type { Metrics } from './metrics.js';
 
 type Row = Record<string, number>;
@@ -11,25 +12,34 @@ export interface Observation {
 }
 const colors = ['#1d6483', '#026451', '#924119', '#6d479d', '#8d234b', '#415e14', '#3a5191', '#795601', '#454848'];
 const ended = (r: Row) => r.drawn ?? r.failed ?? r.cancelled;
-export function timeline(m: Metrics) {
+export function timeline(m: Metrics, limit = 1024) {
   const rows = [...m.tasks].map(([id, t]) => ({ id, t: { ...t } }));
-  const ends = rows.filter((r) => ended(r.t) !== undefined).sort((a, b) => ended(a.t)! - ended(b.t)!);
+  const completed = rows.filter((r) => ended(r.t) !== undefined).sort((a, b) => ended(a.t)! - ended(b.t)!);
   const origin = Math.min(...rows.map((r) => r.t.queued ?? Infinity));
+  // Share the inspector history budget. Only terminal events enter the cursor;
+  // the pixel buffer remains in the job. A frame stores its prefix totals.
+  const history = createHistory({ limit, capacity: 4 * 1024 * 1024 });
+  let bytes = 0, work = 0, sequence = 0;
+  for (const { id, t } of completed) {
+    if (t.worker || m.mode === 'gpu') bytes += t.bytes ?? 0;
+    if (t.finished !== undefined && t.started !== undefined) work += Math.max(0, t.finished - t.started);
+    history.append({
+      version: 1, runId: 'parallel-' + m.job, sequence: ++sequence,
+      targetId: m.targetId, threadId: m.threadId, name: 'parallel', op: 'mark',
+      diff: { task: id, bytes, work },
+    }, ended(t)! - origin);
+  }
+  const ends = completed.slice(history.dropped);
   const last = ends.at(-1);
   const elapsed = Math.max(0.001, (last ? ended(last.t)! : performance.now()) - origin);
   const frames = [{ bytes: 0, work: 0, task: 0 }];
   const order = new Map<number, number>();
-  for (const { id, t } of ends) {
-    const prev = frames.at(-1)!;
-    const work = t.finished !== undefined && t.started !== undefined ? Math.max(0, t.finished - t.started) : 0;
-    frames.push({
-      bytes: prev.bytes + (t.worker || m.mode === 'gpu' ? (t.bytes ?? 0) : 0),
-      work: prev.work + work,
-      task: id,
-    });
-    order.set(id, frames.length - 1);
+  for (const { event } of history.frames) {
+    const frame = event.diff as (typeof frames)[number];
+    frames.push(frame);
+    order.set(frame.task, frames.length - 1);
   }
-  return { rows, ends, origin, elapsed, frames, order };
+  return { rows, ends, origin, elapsed, frames, order, dropped: history.dropped };
 }
 
 // The observer reads task metadata only. Replay never resubmits a job or touches its counters.
@@ -127,12 +137,12 @@ export function observe(host: HTMLElement, job: Observation, comparison: string,
       '  ·  ' +
       job.state +
       '  ·  残り ' +
-      (rows.length - index) +
+      (rows.length - index - model.dropped) +
       ' / ' +
       rows.length +
       '  ·  ' +
       frame.bytes +
-      ' B';
+      ' B' + (model.dropped ? '  ·  履歴から除外 ' + model.dropped + '件' : '');
     g.clearRect(0, 0, 960, 340);
     g.font = '19px sans-serif';
     g.fillStyle = '#103248';
@@ -219,7 +229,7 @@ export function observe(host: HTMLElement, job: Observation, comparison: string,
       '  ·  ' +
       comparison +
       ' ' +
-      (job.error || (!rows.length ? '記録なし' : ends.length < rows.length ? '未完了の区間あり' : ''));
+      (job.error || (!rows.length ? '記録なし' : ends.length + model.dropped < rows.length ? '未完了の区間あり' : ''));
   };
   function refresh() {
     clearTimeout(timer);

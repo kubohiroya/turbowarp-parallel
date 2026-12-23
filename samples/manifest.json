@@ -8,7 +8,7 @@
   "samples": [
     {
       "name": "compare",
-      "title": "Compare four schedules",
+      "title": "Compare five schedules",
       "expected": {
         "match": "yes"
       }

@@ -27,8 +27,28 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
   pixels[id.y * p.width + id.x] =
     red | ((red >> 1u) << 8u) | ((red >> 2u) << 16u) | 0xff000000u;
 }`;
+// WebGPU requests have no abort parameter. Do not hold the job open until the driver responds.
+// A device granted after cancellation belongs to the abandoned job and must be released.
+function acquire(request, signal, discard) {
+    return new Promise((resolve, reject) => {
+        const abort = () => reject(signal.reason);
+        signal.addEventListener('abort', abort, { once: true });
+        if (signal.aborted)
+            abort();
+        request.then(resource => {
+            signal.removeEventListener('abort', abort);
+            if (signal.aborted)
+                discard?.(resource);
+            else
+                resolve(resource);
+        }, error => {
+            signal.removeEventListener('abort', abort);
+            reject(error);
+        });
+    });
+}
 /** Each render owns its device. Times are host wall-clock intervals including queue waits. */
-export async function renderGPU(p, start, end, signal) {
+export async function renderGPU(p, start, end, signal, inspectAdapter) {
     const t0 = performance.now();
     validate(p, start, end);
     signal.throwIfAborted();
@@ -47,13 +67,18 @@ export async function renderGPU(p, start, end, signal) {
         !Number.isFinite(Math.fround(bounds[2] * width)) || !Number.isFinite(Math.fround(bounds[3] * height))) {
         throw new RangeError('Plane outside WebGPU f32 range');
     }
-    const adapter = await gpu.requestAdapter();
+    const adapter = await acquire(gpu.requestAdapter(), signal);
     signal.throwIfAborted();
     if (!adapter)
         throw new Error('WebGPU adapter unavailable');
-    const device = await adapter.requestDevice();
+    inspectAdapter?.(adapter);
+    const device = await acquire(adapter.requestDevice(), signal, d => d.destroy());
     const buffers = [];
-    const stop = () => device.destroy();
+    // Destruction need not resolve device.lost immediately. Race cancellation directly.
+    let stop;
+    const cancelled = new Promise((_, reject) => {
+        stop = () => reject(signal.reason);
+    });
     signal.addEventListener('abort', stop, { once: true });
     try {
         signal.throwIfAborted();
@@ -68,7 +93,7 @@ export async function renderGPU(p, start, end, signal) {
         // Handle loss even if synchronous validation fails before the first race.
         void lost.catch(() => { });
         const wait = async (pending) => {
-            const value = await Promise.race([pending, lost]);
+            const value = await Promise.race([pending, lost, cancelled]);
             signal.throwIfAborted();
             return value;
         };

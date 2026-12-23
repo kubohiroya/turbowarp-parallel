@@ -25,6 +25,10 @@ export interface PoolEvent extends Band {
   time: number;
   /** Size of this task's output, not a cumulative counter. */
   bytes: number;
+  /** Directional payload deltas, counted only on assignment / successful receipt. */
+  sentBytes?: number;
+  receivedBytes?: number;
+  transport?: 'copy' | 'transfer';
   /** Per-band Wasm setup and output copy, excluded from the compute interval. */
   initMs?: number;
   copyMs?: number;
@@ -51,8 +55,8 @@ function check(signal: AbortSignal) {
 
 // Termination alone leaves pending Comlink calls unresolved. Reject the wait
 // explicitly, and remove all temporary listeners on every exit path.
-async function request(worker: Worker, api: Remote<WorkerApi>, p: Params, band: Band,
-  move: boolean, wasm: boolean, signal: AbortSignal) {
+async function request(worker: Worker, api: Remote<WorkerApi>, args: Parameters<WorkerApi['calculate']>,
+  signal: AbortSignal) {
   check(signal);
   const scope = new AbortController();
   const listeners = {signal: scope.signal};
@@ -64,12 +68,14 @@ async function request(worker: Worker, api: Remote<WorkerApi>, p: Params, band: 
     worker.addEventListener('messageerror', () => reject(new Error('Unreadable Worker response')), listeners);
   });
   try {
-    return await Promise.race([failure, api.calculate(p, band.start, band.end, move, wasm)]);
+    return await Promise.race([failure, api.calculate(...args)]);
   } finally {
     clearTimeout(timer);
     scope.abort();
   }
 }
+
+const encoder = new TextEncoder();
 
 export class Pool {
   constructor(private readonly wasm = new WasmKernel()) {}
@@ -95,9 +101,10 @@ export class Pool {
     const {signal} = run;
     const pending = new Set(bands);
     const record = (b: Band, kind: PoolEvent['kind'], time = performance.now(),
-      timing: Pick<PoolEvent, 'initMs' | 'copyMs'> = {}) => {
+      detail: Pick<PoolEvent, 'initMs' | 'copyMs' | 'sentBytes' | 'receivedBytes'> = {}) => {
       try {
-        emit({...b, ...timing, kind, time, bytes: (b.end - b.start) * p.width * 4});
+        emit({...b, ...detail, kind, time, bytes: (b.end - b.start) * p.width * 4,
+          ...(mode === 'dynamic' || mode === 'static' ? {transport: transfer ? 'transfer' : 'copy'} : {})});
       } catch {
         // Observers are optional and cannot change the result.
       }
@@ -108,7 +115,7 @@ export class Pool {
       if (!pending.has(b) || rgba.length !== (b.end - b.start) * p.width * 4) {
         throw new Error('Duplicate or incomplete result');
       }
-      record(b, 'received');
+      record(b, 'received', performance.now(), {receivedBytes: b.worker ? rgba.byteLength : 0});
       check(signal);
       onRow(b.start, rgba);
       pending.delete(b);
@@ -126,8 +133,11 @@ export class Pool {
           // No await between claiming a band and advancing the shared cursor.
           const b = bands[cursor++]!;
           b.worker = id;
-          record(b, 'assigned');
-          const result = await request(worker, api, p, b, transfer, useWasm, signal);
+          const args: Parameters<WorkerApi['calculate']> = [p, b.start, b.end, transfer, useWasm];
+          // Measure the logical arguments, not the browser-specific structured-clone framing.
+          const sentBytes = encoder.encode(JSON.stringify(args)).byteLength;
+          record(b, 'assigned', performance.now(), {sentBytes});
+          const result = await request(worker, api, args, signal);
           check(signal);
           const offset = result.origin - performance.timeOrigin;
           record(b, 'started', offset + result.started);

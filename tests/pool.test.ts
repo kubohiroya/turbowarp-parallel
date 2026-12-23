@@ -2,6 +2,7 @@ import {afterEach, describe, expect, it, vi} from 'vitest';
 import {expose, transfer} from 'comlink';
 import {assemble, render, type Params} from '../src/kernel.js';
 import {Pool, type Options, type PoolEvent} from '../src/pool.js';
+import {Metrics} from '../src/metrics.js';
 import {makeWorker} from '../src/make-worker.js';
 
 vi.mock('../src/make-worker.js', () => ({makeWorker: vi.fn()}));
@@ -51,6 +52,23 @@ describe('pool scheduling', () => {
       expect(stopped).toHaveBeenCalledTimes(3);
       expect(sent.map(a => a.byteLength)).toEqual(Array(count).fill(0));
     }
+  });
+
+  it.each([false, true])('counts request arguments and delivered pixels once, transfer=%s', async move => {
+    vi.mocked(makeWorker).mockImplementation(() => worker());
+    const m = new Metrics(1, 'a', 'script', 'dynamic');
+    await new Pool().run(p, {...options, transfer: move}, () => {}, event => m.record(event));
+    let requests = 0;
+    for (const [id, t] of m.tasks) {
+      const start = (id - 1) * 2;
+      const end = Math.min(start + 2, p.height);
+      const size = Buffer.byteLength(JSON.stringify([p, start, end, move, false]));
+      requests += size;
+      expect(t.sentBytes).toBe(size);
+      expect(t.receivedBytes).toBe((end - start) * p.width * 4);
+    }
+    expect(m.sentBytes).toBe(requests);
+    expect(m.receivedBytes).toBe(p.width * p.height * 4);
   });
 
   it('copies a single explicit band; extra workers are not started', async () => {

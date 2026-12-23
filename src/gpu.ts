@@ -38,8 +38,13 @@ interface Device {
     onSubmittedWorkDone(): Promise<void>;
   };
 }
+interface Adapter {
+  info?: {vendor?: string; architecture?: string; description?: string; isFallbackAdapter?: boolean};
+  isFallbackAdapter?: boolean;
+  requestDevice(): Promise<Device>;
+}
 interface GPU {
-  requestAdapter(): Promise<{requestDevice(): Promise<Device>} | null>;
+  requestAdapter(): Promise<Adapter | null>;
 }
 
 // WebGPU GPUBufferUsage and GPUMapMode bit masks.
@@ -71,8 +76,27 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
     red | ((red >> 1u) << 8u) | ((red >> 2u) << 16u) | 0xff000000u;
 }`;
 
+// WebGPU requests have no abort parameter. Do not hold the job open until the driver responds.
+// A device granted after cancellation belongs to the abandoned job and must be released.
+function acquire<T>(request: Promise<T>, signal: AbortSignal, discard?: (resource: T) => void) {
+  return new Promise<T>((resolve, reject) => {
+    const abort = () => reject(signal.reason);
+    signal.addEventListener('abort', abort, {once: true});
+    if (signal.aborted) abort();
+    request.then(resource => {
+      signal.removeEventListener('abort', abort);
+      if (signal.aborted) discard?.(resource);
+      else resolve(resource);
+    }, error => {
+      signal.removeEventListener('abort', abort);
+      reject(error);
+    });
+  });
+}
+
 /** Each render owns its device. Times are host wall-clock intervals including queue waits. */
-export async function renderGPU(p: Params, start: number, end: number, signal: AbortSignal) {
+export async function renderGPU(p: Params, start: number, end: number, signal: AbortSignal,
+  inspectAdapter?: (adapter: Adapter) => void) {
   const t0 = performance.now();
   validate(p, start, end);
   signal.throwIfAborted();
@@ -91,12 +115,17 @@ export async function renderGPU(p: Params, start: number, end: number, signal: A
     throw new RangeError('Plane outside WebGPU f32 range');
   }
 
-  const adapter = await gpu.requestAdapter();
+  const adapter = await acquire(gpu.requestAdapter(), signal);
   signal.throwIfAborted();
   if (!adapter) throw new Error('WebGPU adapter unavailable');
-  const device = await adapter.requestDevice();
+  inspectAdapter?.(adapter);
+  const device = await acquire(adapter.requestDevice(), signal, d => d.destroy());
   const buffers: BufferHandle[] = [];
-  const stop = () => device.destroy();
+  // Destruction need not resolve device.lost immediately. Race cancellation directly.
+  let stop!: () => void;
+  const cancelled = new Promise<never>((_, reject) => {
+    stop = () => reject(signal.reason);
+  });
   signal.addEventListener('abort', stop, {once: true});
   try {
     signal.throwIfAborted();
@@ -111,7 +140,7 @@ export async function renderGPU(p: Params, start: number, end: number, signal: A
     // Handle loss even if synchronous validation fails before the first race.
     void lost.catch(() => {});
     const wait = async <T>(pending: Promise<T>) => {
-      const value = await Promise.race([pending, lost]);
+      const value = await Promise.race([pending, lost, cancelled]);
       signal.throwIfAborted();
       return value;
     };

@@ -11,6 +11,9 @@ importers:
       '@eslint/js':
         specifier: ^9.39.5
         version: 9.39.5
+      '@kubohiroya/turbowarp-algorithm-trace':
+        specifier: 0.2.0
+        version: 0.2.0
       '@kubohiroya/turbowarp-extension-manifest':
         specifier: ^0.10.2
         version: 0.10.2
@@ -276,6 +279,10 @@ packages:
 
   '@jridgewell/trace-mapping@0.3.31':
     resolution: {integrity: sha512-zzNR+SdQSDJzc8joaeP8QQoCQr8NuYx2dIIytl1QeBEZHJ9uW6hebsrYgbz8hJwUQao3TWCMtmfV8Nu1twOLAw==}
+
+  '@kubohiroya/turbowarp-algorithm-trace@0.2.0':
+    resolution: {integrity: sha512-Cgkb0+T8pwdmdwcyt1/M4L0nQO7qVIA+sLsfVOfXam5Eloyjwl5WLJpzeRL2q7uKeuckWcQKNgVyRJbI9H2qWg==}
+    engines: {node: '>=24'}
 
   '@kubohiroya/turbowarp-extension-manifest@0.10.2':
     resolution: {integrity: sha512-EnCeCZOUzMxSZQcWH1JTgDcvehRy5VtQ/GZYQfTZuSbMorwStfcb+26dMPUQSzSnWsSIAsOECUMZARAxFrQ+hg==}
@@ -1224,6 +1231,8 @@ snapshots:
     dependencies:
       '@jridgewell/resolve-uri': 3.1.2
       '@jridgewell/sourcemap-codec': 1.5.5
+
+  '@kubohiroya/turbowarp-algorithm-trace@0.2.0': {}
 
   '@kubohiroya/turbowarp-extension-manifest@0.10.2': {}
 
