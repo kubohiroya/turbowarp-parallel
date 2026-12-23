@@ -19,7 +19,7 @@ Use a browser that permits Blob Workers. No external Worker URL, runtime compila
 
 ## Development
 
-Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.2.0.
+Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.2.1.
 
 See [measurement and event contract](docs/metrics.md) and [third-party notices](docs/NOTICES.txt). License MPL-2.0.
 
