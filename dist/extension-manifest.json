@@ -18,6 +18,28 @@
       "arguments": []
     },
     {
+      "opcode": "arrayCompare",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "COUNT",
+          "type": "NUMBER"
+        },
+        {
+          "id": "DELTA",
+          "type": "NUMBER"
+        },
+        {
+          "id": "NAME",
+          "type": "STRING"
+        },
+        {
+          "id": "OP",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
       "opcode": "available",
       "blockType": "REPORTER",
       "arguments": [
@@ -31,6 +53,20 @@
       "opcode": "completed",
       "blockType": "HAT",
       "arguments": []
+    },
+    {
+      "opcode": "computeCompare",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "DELTA",
+          "type": "NUMBER"
+        },
+        {
+          "id": "PIXELS",
+          "type": "STRING"
+        }
+      ]
     },
     {
       "opcode": "cores",

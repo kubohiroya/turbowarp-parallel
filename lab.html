@@ -1,0 +1,93 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>逐次と並列を比べる｜プラとモコ</title>
+<style>
+body{max-width:48rem;margin:3vw auto;padding:1rem;background:#f0f6fa;color:#193951;font:16px/1.75 system-ui}
+section{background:white;border-radius:1rem;padding:1.3rem;margin:1rem 0}
+h1,h2{line-height:1.4}h2{font-size:1.2rem}a{color:#075d73}
+button,select,input,textarea{font:inherit;border:1px solid #688695;border-radius:.45rem;padding:.35rem .6rem;max-width:100%;box-sizing:border-box}
+button{background:#006654;color:white;cursor:pointer}button:disabled{opacity:.5}
+input{width:5rem}textarea{display:block;width:100%;font-family:monospace}label{display:inline-block;margin:.4rem .5rem .6rem 0}
+pre{white-space:pre-wrap;overflow-wrap:anywhere;max-height:24rem;overflow:auto}
+</style>
+<nav><a href="./">TurboWarp Parallel</a>　/　<a href="arrays.html">配列の発展実習</a></nav>
+<h1>分けて計算しても、答えは同じ？</h1>
+<p>プラ「画素の明るさを20増やそう。255を超えたらどうなるかな？」<br>モコ「値を変えて、順番に計算した答えと比べてみよう！」</p>
+<section>
+<h2>1　入力と処理を選ぶ</h2>
+<label for="data">数値の配列（明るさは0〜255の整数）</label>
+<textarea id="data" rows="2">[0,1,20,64,128,220,240,254,255]</textarea>
+<label>処理 <select id="mode"><option value="brightness">明るさ補正（Map）</option><option value="sum">合計（Reduce）</option><option value="ir">計算ブロック → 型付きIR</option></select></label>
+<label>分割数 <input type="number" id="parts" min="1" max="8" value="3"></label>
+<label>補正値 <input type="number" id="delta" min="-255" max="255" value="20"></label>
+<div id="program" hidden>
+<p>IRは計算手順を型付きで表した中間表現。下のブロックの参照番号は0から始まります。例えば add を未知の命令に変え、どこで止まるか試しましょう。実行は1 Workerです。</p>
+<textarea aria-label="計算ブロック" id="blocks" rows="10"></textarea>
+<button id="reset">補正値から組み直す</button>
+</div>
+<p><button id="run">逐次版とWorker版を実行</button> <button id="cancel" disabled>中止</button></p>
+</section>
+<section>
+<h2>2　結果を比べる</h2>
+<output id="state" aria-live="polite">実行するとここに結果が出ます。</output>
+<pre id="result"></pre>
+<p>合計に切り替えて [1e16, 1, -1e16, 1] を2分割してみよう。足す順番によって、どの1が残るだろう？</p>
+<a href="compute.ja.md">型と実行方式の対応表（Markdown）</a>
+</section>
+<script src="lab.js"></script>
+<script>
+const el = id => document.getElementById(id);
+let revision = 0, active;
+function invalidate() {
+  active?.abort();
+  active = null;
+  el('cancel').disabled = true;
+  el('state').textContent = '実行待ち';
+  el('result').textContent = '';
+  revision++;
+}
+function reset() {
+  invalidate();
+  el('blocks').value = JSON.stringify(lab.brightnessBlocks(el('delta').valueAsNumber));
+}
+for (const id of ['data','parts','blocks']) el(id).oninput = invalidate;
+el('delta').oninput = el('reset').onclick = reset;
+el('mode').onchange = () => {
+  reset();
+  el('program').hidden = el('mode').value !== 'ir';
+  el('parts').disabled = !el('program').hidden;
+  el('delta').disabled = el('mode').value === 'sum';
+};
+el('cancel').onclick = () => { invalidate(); el('state').textContent = '中止しました'; };
+el('run').onclick = async () => {
+  invalidate();
+  const controller = active = new AbortController();
+  const {signal} = controller;
+  el('cancel').disabled = false;
+  el('state').textContent = '計算中…';
+  try {
+    const read = () => ({name:'pixels', revision, value:JSON.parse(el('data').value)});
+    const operation = el('mode').value;
+    let result;
+    if (operation === 'ir') {
+      const ir = lab.compileBlocks(JSON.parse(el('blocks').value));
+      const pixels = read().value;
+      result = {sequential:lab.evaluateIR(ir,pixels), parallel:await lab.evaluateWorker(ir,pixels,signal), ir};
+    } else {
+      result = await lab.runArray(read, {operation, workers:el('parts').valueAsNumber,
+        delta:operation === 'sum' ? 0 : el('delta').valueAsNumber}, signal);
+    }
+    if (signal.aborted) return;
+    const a = JSON.stringify(result.sequential), b = JSON.stringify(result.parallel);
+    el('state').textContent = a === b ? '一致しました' : '差があります';
+    el('result').textContent = '逐次　'+a+'\n並列　'+b+'\n'+(result.ir ? JSON.stringify(result.ir,null,2) : '分割数　'+result.parts);
+  } catch(e) {
+    if (!signal.aborted) el('state').textContent = String(e);
+  } finally {
+    if (controller === active) el('cancel').disabled = true;
+  }
+};
+</script>
+</html>
