@@ -3,10 +3,12 @@ import {integer, render, validate, type Params} from './kernel.js';
 import {makeWorker} from './make-worker.js';
 import type {WorkerApi} from './worker.js';
 
+import {WasmKernel} from './wasm.js';
+
 export interface Options {
   workers: number;
   rows: number;
-  mode: 'main' | 'yield' | 'static' | 'dynamic';
+  mode: 'main' | 'yield' | 'static' | 'dynamic' | 'wasm-main' | 'wasm-static' | 'wasm-dynamic';
   transfer: boolean;
 }
 
@@ -23,6 +25,9 @@ export interface PoolEvent extends Band {
   time: number;
   /** Size of this task's output, not a cumulative counter. */
   bytes: number;
+  /** Per-band Wasm setup and output copy, excluded from the compute interval. */
+  initMs?: number;
+  copyMs?: number;
 }
 
 function split(start: number, end: number, options: Options): Band[] {
@@ -47,7 +52,7 @@ function check(signal: AbortSignal) {
 // Termination alone leaves pending Comlink calls unresolved. Reject the wait
 // explicitly, and remove all temporary listeners on every exit path.
 async function request(worker: Worker, api: Remote<WorkerApi>, p: Params, band: Band,
-  move: boolean, signal: AbortSignal) {
+  move: boolean, wasm: boolean, signal: AbortSignal) {
   check(signal);
   const scope = new AbortController();
   const listeners = {signal: scope.signal};
@@ -59,7 +64,7 @@ async function request(worker: Worker, api: Remote<WorkerApi>, p: Params, band: 
     worker.addEventListener('messageerror', () => reject(new Error('Unreadable Worker response')), listeners);
   });
   try {
-    return await Promise.race([failure, api.calculate(p, band.start, band.end, move)]);
+    return await Promise.race([failure, api.calculate(p, band.start, band.end, move, wasm)]);
   } finally {
     clearTimeout(timer);
     scope.abort();
@@ -67,9 +72,12 @@ async function request(worker: Worker, api: Remote<WorkerApi>, p: Params, band: 
 }
 
 export class Pool {
+  constructor(private readonly wasm = new WasmKernel()) {}
+
   private active: AbortController | undefined;
 
   public cancel(): void {
+    this.wasm.clear();
     this.active?.abort(new DOMException('Cancelled', 'AbortError'));
   }
 
@@ -78,15 +86,18 @@ export class Pool {
     emit: (event: PoolEvent) => void, [start, end]: [number, number] = [0, params.height]): Promise<void> {
     const p = {...params};
     validate(p, start, end);
-    const bands = split(start, end, options);
-    const {mode, transfer, workers} = options;
-    this.cancel();
+    const {transfer, workers} = options;
+    const useWasm = ['wasm-main', 'wasm-static', 'wasm-dynamic'].includes(options.mode);
+    const mode = useWasm ? options.mode.slice(5) as Options['mode'] : options.mode;
+    const bands = split(start, end, {...options, mode});
+    if (this.active) this.cancel();
     const run = this.active = new AbortController();
     const {signal} = run;
     const pending = new Set(bands);
-    const record = (b: Band, kind: PoolEvent['kind'], time = performance.now()) => {
+    const record = (b: Band, kind: PoolEvent['kind'], time = performance.now(),
+      timing: Pick<PoolEvent, 'initMs' | 'copyMs'> = {}) => {
       try {
-        emit({...b, kind, time, bytes: (b.end - b.start) * p.width * 4});
+        emit({...b, ...timing, kind, time, bytes: (b.end - b.start) * p.width * 4});
       } catch {
         // Observers are optional and cannot change the result.
       }
@@ -116,11 +127,12 @@ export class Pool {
           const b = bands[cursor++]!;
           b.worker = id;
           record(b, 'assigned');
-          const result = await request(worker, api, p, b, transfer, signal);
+          const result = await request(worker, api, p, b, transfer, useWasm, signal);
           check(signal);
           const offset = result.origin - performance.timeOrigin;
           record(b, 'started', offset + result.started);
-          record(b, 'finished', offset + result.finished);
+          record(b, 'finished', offset + result.finished,
+            result.initMs !== undefined && result.copyMs !== undefined ? {initMs: result.initMs, copyMs: result.copyMs} : {});
           accept(b, result.rgba);
           if (mode === 'static') break;
         }
@@ -137,6 +149,13 @@ export class Pool {
         for (const b of bands) {
           check(signal);
           record(b, 'assigned');
+          if (useWasm) {
+            const {started, finished, initMs, copyMs, rgba} = this.wasm.render(p, b.start, b.end);
+            record(b, 'started', started);
+            record(b, 'finished', finished, {initMs, copyMs});
+            accept(b, rgba);
+            continue;
+          }
           record(b, 'started');
           const rgba = render(p, b.start, b.end);
           record(b, 'finished');

@@ -53,6 +53,16 @@
       "arguments": []
     },
     {
+      "opcode": "inspect",
+      "blockType": "COMMAND",
+      "arguments": [
+        {
+          "id": "ID",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
       "opcode": "last",
       "blockType": "REPORTER",
       "arguments": []
@@ -65,6 +75,16 @@
           "id": "FIELD",
           "type": "STRING"
         },
+        {
+          "id": "ID",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "panel",
+      "blockType": "COMMAND",
+      "arguments": [
         {
           "id": "ID",
           "type": "STRING"

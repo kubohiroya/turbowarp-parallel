@@ -1,6 +1,6 @@
 // Name: TurboWarp-Parallel
 // ID: kubohiroyaparallel
-// Description: Explore task scheduling and Worker communication with Mandelbrot images in TurboWarp.
+// Description: Explore JS, Wasm and WebGPU scheduling, Worker communication and task timelines in TurboWarp.
 // By: Hiroya Kubo
 // License: MPL-2.0
 
@@ -12,7 +12,7 @@ var extensionConfig = Object.freeze({
 	id: "kubohiroyaparallel",
 	slug: "parallel",
 	name: "TurboWarp-Parallel",
-	description: "Explore task scheduling and Worker communication with Mandelbrot images in TurboWarp.",
+	description: "Explore JS, Wasm and WebGPU scheduling, Worker communication and task timelines in TurboWarp.",
 	author: "Hiroya Kubo",
 	license: "MPL-2.0",
 	unsandboxed: true,
@@ -26,7 +26,7 @@ var block_definitions_default = {
 			"opcode": "available",
 			"blockType": "REPORTER",
 			"text": "support for [NAME]",
-			"description": "JS main/yield, Worker static/dynamic. Worker availability is provisional until launch.",
+			"description": "Probe JS, Wasm and WebGPU modes. Actual device and policy checks take place on submission.",
 			"arguments": { "NAME": {
 				"type": "STRING",
 				"defaultValue": "dynamic"
@@ -43,7 +43,7 @@ var block_definitions_default = {
 			"opcode": "submit",
 			"blockType": "COMMAND",
 			"text": "Mandelbrot [SIZE] iterations [ITER] rows [FROM] to [TO] mode [MODE] workers [COUNT] band [ROWS] send [SEND]",
-			"description": "Submit a job. Use main, yield, static or dynamic. Row indices start at zero, end exclusive, -1 for full height. Use copy or transfer.",
+			"description": "Use main, yield, static, dynamic, wasm-main, wasm-static, wasm-dynamic or gpu. Rows start at zero, end exclusive, -1 for full height. Send by copy or transfer.",
 			"arguments": {
 				"SIZE": {
 					"type": "NUMBER",
@@ -117,7 +117,7 @@ var block_definitions_default = {
 			"opcode": "metric",
 			"blockType": "REPORTER",
 			"text": "job [ID] field [FIELD]",
-			"description": "state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, frame, progress, tasks, workers, speedup, efficiency, median or match.",
+			"description": "state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, frame, progress, tasks, workers, speedup, efficiency, median or match. Also mismatch, firstMismatch, wasmInit, wasmCopy, gpuInit, gpuUpload, gpuCompute, gpuReadback, display, withDisplay.",
 			"arguments": {
 				"ID": {
 					"type": "STRING",
@@ -213,6 +213,26 @@ var block_definitions_default = {
 			"text": "event job ID",
 			"description": "Job for this event thread.",
 			"arguments": {}
+		},
+		{
+			"opcode": "inspect",
+			"text": "inspect job [ID] in stage",
+			"blockType": "COMMAND",
+			"description": "Review task timing and row ownership. Scroll through completions without repeating work.",
+			"arguments": { "ID": {
+				"type": "STRING",
+				"defaultValue": "last"
+			} }
+		},
+		{
+			"opcode": "panel",
+			"text": "inspect job [ID] in editor",
+			"blockType": "COMMAND",
+			"description": "Review task timing and row ownership. Scroll through completions without repeating work.",
+			"arguments": { "ID": {
+				"type": "STRING",
+				"defaultValue": "last"
+			} }
 		}
 	]
 };
@@ -552,7 +572,7 @@ function render(p, start = 0, end = p.height) {
 	return colorize(counts(p, start, end), p.iterations);
 }
 // src/worker-source.ts
-var worker_source_default = "\"use strict\";(()=>{var U=Symbol(\"Comlink.proxy\"),W=Symbol(\"Comlink.endpoint\"),X=Symbol(\"Comlink.releaseProxy\"),R=Symbol(\"Comlink.finalizer\"),E=Symbol(\"Comlink.thrown\"),z=e=>typeof e==\"object\"&&e!==null||typeof e==\"function\",_={canHandle:e=>z(e)&&e[U],serialize(e){let{port1:r,port2:t}=new MessageChannel;return M(e,r),[t,[t]]},deserialize(e){return e.start(),$(e)}},D={canHandle:e=>z(e)&&E in e,serialize({value:e}){let r;return e instanceof Error?r={isError:!0,value:{message:e.message,name:e.name,stack:e.stack}}:r={isError:!1,value:e},[r,[]]},deserialize(e){throw e.isError?Object.assign(new Error(e.value.message),e.value):e.value}},L=new Map([[\"proxy\",_],[\"throw\",D]]);function F(e,r){for(let t of e)if(r===t||t===\"*\"||t instanceof RegExp&&t.test(r))return!0;return!1}function M(e,r=globalThis,t=[\"*\"]){r.addEventListener(\"message\",function a(n){if(!n||!n.data)return;if(!F(t,n.origin)){console.warn(`Invalid origin '${n.origin}' for comlink proxy`);return}let{id:s,type:o,path:l}=Object.assign({path:[]},n.data),f=(n.data.argumentList||[]).map(h),i;try{let c=l.slice(0,-1).reduce((u,g)=>u[g],e),m=l.reduce((u,g)=>u[g],e);switch(o){case\"GET\":i=m;break;case\"SET\":c[l.slice(-1)[0]]=h(n.data.value),i=!0;break;case\"APPLY\":i=m.apply(c,f);break;case\"CONSTRUCT\":{let u=new m(...f);i=J(u)}break;case\"ENDPOINT\":{let{port1:u,port2:g}=new MessageChannel;M(e,g),i=T(u,[u])}break;case\"RELEASE\":i=void 0;break;default:return}}catch(c){i={value:c,[E]:0}}Promise.resolve(i).catch(c=>({value:c,[E]:0})).then(c=>{let[m,u]=A(c);r.postMessage(Object.assign(Object.assign({},m),{id:s}),u),o===\"RELEASE\"&&(r.removeEventListener(\"message\",a),N(r),R in e&&typeof e[R]==\"function\"&&e[R]())}).catch(c=>{let[m,u]=A({value:new TypeError(\"Unserializable return value\"),[E]:0});r.postMessage(Object.assign(Object.assign({},m),{id:s}),u)})}),r.start&&r.start()}function j(e){return e.constructor.name===\"MessagePort\"}function N(e){j(e)&&e.close()}function $(e,r){let t=new Map;return e.addEventListener(\"message\",function(n){let{data:s}=n;if(!s||!s.id)return;let o=t.get(s.id);if(o)try{o(s)}finally{t.delete(s.id)}}),S(e,t,[],r)}function p(e){if(e)throw new Error(\"Proxy has been released and is not useable\")}function v(e){return w(e,new Map,{type:\"RELEASE\"}).then(()=>{N(e)})}var x=new WeakMap,P=\"FinalizationRegistry\"in globalThis&&new FinalizationRegistry(e=>{let r=(x.get(e)||0)-1;x.set(e,r),r===0&&v(e)});function G(e,r){let t=(x.get(r)||0)+1;x.set(r,t),P&&P.register(e,r,e)}function q(e){P&&P.unregister(e)}function S(e,r,t=[],a=function(){}){let n=!1,s=new Proxy(a,{get(o,l){if(p(n),l===X)return()=>{q(s),v(e),r.clear(),n=!0};if(l===\"then\"){if(t.length===0)return{then:()=>s};let f=w(e,r,{type:\"GET\",path:t.map(i=>i.toString())}).then(h);return f.then.bind(f)}return S(e,r,[...t,l])},set(o,l,f){p(n);let[i,c]=A(f);return w(e,r,{type:\"SET\",path:[...t,l].map(m=>m.toString()),value:i},c).then(h)},apply(o,l,f){p(n);let i=t[t.length-1];if(i===W)return w(e,r,{type:\"ENDPOINT\"}).then(h);if(i===\"bind\")return S(e,r,t.slice(0,-1));let[c,m]=O(f);return w(e,r,{type:\"APPLY\",path:t.map(u=>u.toString()),argumentList:c},m).then(h)},construct(o,l){p(n);let[f,i]=O(l);return w(e,r,{type:\"CONSTRUCT\",path:t.map(c=>c.toString()),argumentList:f},i).then(h)}});return G(s,e),s}function B(e){return Array.prototype.concat.apply([],e)}function O(e){let r=e.map(A);return[r.map(t=>t[0]),B(r.map(t=>t[1]))]}var I=new WeakMap;function T(e,r){return I.set(e,r),e}function J(e){return Object.assign(e,{[U]:!0})}function A(e){for(let[r,t]of L)if(t.canHandle(e)){let[a,n]=t.serialize(e);return[{type:\"HANDLER\",name:r,value:a},n]}return[{type:\"RAW\",value:e},I.get(e)||[]]}function h(e){switch(e.type){case\"HANDLER\":return L.get(e.name).deserialize(e.value);case\"RAW\":return e.value}}function w(e,r,t,a){return new Promise(n=>{let s=K();r.set(s,n),e.start&&e.start(),e.postMessage(Object.assign({id:s},t),a)})}function K(){return new Array(4).fill(0).map(()=>Math.floor(Math.random()*Number.MAX_SAFE_INTEGER).toString(16)).join(\"-\")}function b(e,r,t,a){if(!Number.isInteger(e)||e<r||e>t)throw new RangeError(`${a} must be an integer in [${r}, ${t}]`)}function Q(e,r,t){b(e.width,1,1024,\"width\"),b(e.height,1,1024,\"height\"),b(e.iterations,1,4096,\"iterations\"),b(r,0,e.height-1,\"start\"),b(t,r+1,e.height,\"end\");let{minX:a=-2,maxX:n=1,minY:s=-1.2,maxY:o=1.2}=e;if(![a,n,s,o,n-a,o-s].every(Number.isFinite)||n<=a||o<=s)throw new RangeError(\"Invalid complex plane bounds\")}function Z(e,r=0,t=e.height){Q(e,r,t);let{width:a,height:n,iterations:s,minX:o=-2,maxX:l=1,minY:f=-1.2,maxY:i=1.2}=e,c=new Uint16Array(a*(t-r)),m=0;for(let u=r;u<t;u++){let g=f+(i-f)*u/n;for(let k=0;k<a;k++){let Y=o+(l-o)*k/a,d=0,y=0,C=0;for(;C<s&&d*d+y*y<=4;){let V=d*d-y*y+Y;y=2*d*y+g,d=V,C++}c[m++]=C}}return c}function ee(e,r){let t=new Uint8ClampedArray(4*e.length),a=0;for(let n of e){let s=n===r?0:n*12%256;t[a++]=s,t[a++]=s>>1,t[a++]=s>>2,t[a++]=255}return t}function H(e,r=0,t=e.height){return ee(Z(e,r,t),e.iterations)}var re={calculate(e,r,t,a){let n=performance.now(),s=H(e,r,t),o={origin:performance.timeOrigin,started:n,finished:performance.now(),rgba:s};return a?T(o,[s.buffer]):o}};M(re);})();\n/*! Adapted from https://github.com/kubohiroya/benchmark-webworker-wasm-webgpu/blob/1e2c298d597e73099a5b82afee1a232abe367606/src/mandelbrot.ts\nbenchmark-webworker-wasm-webgpu is published under the MIT License (MIT).\n\n(c) 2025 Hiroya Kubo\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n*/\n/*! Bundled license information:\n\ncomlink/dist/esm/comlink.mjs:\n  (**\n   * @license\n   * Copyright 2019 Google LLC\n   * SPDX-License-Identifier: Apache-2.0\n   *)\n*/\n";
+var worker_source_default = "\"use strict\";(()=>{var z=Symbol(\"Comlink.proxy\"),F=Symbol(\"Comlink.endpoint\"),j=Symbol(\"Comlink.releaseProxy\"),O=Symbol(\"Comlink.finalizer\"),x=Symbol(\"Comlink.thrown\"),N=e=>typeof e==\"object\"&&e!==null||typeof e==\"function\",$={canHandle:e=>N(e)&&e[z],serialize(e){let{port1:r,port2:t}=new MessageChannel;return P(e,r),[t,[t]]},deserialize(e){return e.start(),q(e)}},G={canHandle:e=>N(e)&&x in e,serialize({value:e}){let r;return e instanceof Error?r={isError:!0,value:{message:e.message,name:e.name,stack:e.stack}}:r={isError:!1,value:e},[r,[]]},deserialize(e){throw e.isError?Object.assign(new Error(e.value.message),e.value):e.value}},W=new Map([[\"proxy\",$],[\"throw\",G]]);function K(e,r){for(let t of e)if(r===t||t===\"*\"||t instanceof RegExp&&t.test(r))return!0;return!1}function P(e,r=globalThis,t=[\"*\"]){r.addEventListener(\"message\",function s(n){if(!n||!n.data)return;if(!K(t,n.origin)){console.warn(`Invalid origin '${n.origin}' for comlink proxy`);return}let{id:i,type:o,path:u}=Object.assign({path:[]},n.data),l=(n.data.argumentList||[]).map(g),a;try{let c=u.slice(0,-1).reduce((m,h)=>m[h],e),f=u.reduce((m,h)=>m[h],e);switch(o){case\"GET\":a=f;break;case\"SET\":c[u.slice(-1)[0]]=g(n.data.value),a=!0;break;case\"APPLY\":a=f.apply(c,l);break;case\"CONSTRUCT\":{let m=new f(...l);a=ee(m)}break;case\"ENDPOINT\":{let{port1:m,port2:h}=new MessageChannel;P(e,h),a=k(m,[m])}break;case\"RELEASE\":a=void 0;break;default:return}}catch(c){a={value:c,[x]:0}}Promise.resolve(a).catch(c=>({value:c,[x]:0})).then(c=>{let[f,m]=M(c);r.postMessage(Object.assign(Object.assign({},f),{id:i}),m),o===\"RELEASE\"&&(r.removeEventListener(\"message\",s),Y(r),O in e&&typeof e[O]==\"function\"&&e[O]())}).catch(c=>{let[f,m]=M({value:new TypeError(\"Unserializable return value\"),[x]:0});r.postMessage(Object.assign(Object.assign({},f),{id:i}),m)})}),r.start&&r.start()}function B(e){return e.constructor.name===\"MessagePort\"}function Y(e){B(e)&&e.close()}function q(e,r){let t=new Map;return e.addEventListener(\"message\",function(n){let{data:i}=n;if(!i||!i.id)return;let o=t.get(i.id);if(o)try{o(i)}finally{t.delete(i.id)}}),T(e,t,[],r)}function p(e){if(e)throw new Error(\"Proxy has been released and is not useable\")}function X(e){return y(e,new Map,{type:\"RELEASE\"}).then(()=>{Y(e)})}var E=new WeakMap,A=\"FinalizationRegistry\"in globalThis&&new FinalizationRegistry(e=>{let r=(E.get(e)||0)-1;E.set(e,r),r===0&&X(e)});function J(e,r){let t=(E.get(r)||0)+1;E.set(r,t),A&&A.register(e,r,e)}function Q(e){A&&A.unregister(e)}function T(e,r,t=[],s=function(){}){let n=!1,i=new Proxy(s,{get(o,u){if(p(n),u===j)return()=>{Q(i),X(e),r.clear(),n=!0};if(u===\"then\"){if(t.length===0)return{then:()=>i};let l=y(e,r,{type:\"GET\",path:t.map(a=>a.toString())}).then(g);return l.then.bind(l)}return T(e,r,[...t,u])},set(o,u,l){p(n);let[a,c]=M(l);return y(e,r,{type:\"SET\",path:[...t,u].map(f=>f.toString()),value:a},c).then(g)},apply(o,u,l){p(n);let a=t[t.length-1];if(a===F)return y(e,r,{type:\"ENDPOINT\"}).then(g);if(a===\"bind\")return T(e,r,t.slice(0,-1));let[c,f]=v(l);return y(e,r,{type:\"APPLY\",path:t.map(m=>m.toString()),argumentList:c},f).then(g)},construct(o,u){p(n);let[l,a]=v(u);return y(e,r,{type:\"CONSTRUCT\",path:t.map(c=>c.toString()),argumentList:l},a).then(g)}});return J(i,e),i}function Z(e){return Array.prototype.concat.apply([],e)}function v(e){let r=e.map(M);return[r.map(t=>t[0]),Z(r.map(t=>t[1]))]}var I=new WeakMap;function k(e,r){return I.set(e,r),e}function ee(e){return Object.assign(e,{[z]:!0})}function M(e){for(let[r,t]of W)if(t.canHandle(e)){let[s,n]=t.serialize(e);return[{type:\"HANDLER\",name:r,value:s},n]}return[{type:\"RAW\",value:e},I.get(e)||[]]}function g(e){switch(e.type){case\"HANDLER\":return W.get(e.name).deserialize(e.value);case\"RAW\":return e.value}}function y(e,r,t,s){return new Promise(n=>{let i=re();r.set(i,n),e.start&&e.start(),e.postMessage(Object.assign({id:i},t),s)})}function re(){return new Array(4).fill(0).map(()=>Math.floor(Math.random()*Number.MAX_SAFE_INTEGER).toString(16)).join(\"-\")}function w(e,r,t,s){if(!Number.isInteger(e)||e<r||e>t)throw new RangeError(`${s} must be an integer in [${r}, ${t}]`)}function U(e,r,t){w(e.width,1,1024,\"width\"),w(e.height,1,1024,\"height\"),w(e.iterations,1,4096,\"iterations\"),w(r,0,e.height-1,\"start\"),w(t,r+1,e.height,\"end\");let{minX:s=-2,maxX:n=1,minY:i=-1.2,maxY:o=1.2}=e;if(![s,n,i,o,n-s,o-i].every(Number.isFinite)||n<=s||o<=i)throw new RangeError(\"Invalid complex plane bounds\")}function te(e,r=0,t=e.height){U(e,r,t);let{width:s,height:n,iterations:i,minX:o=-2,maxX:u=1,minY:l=-1.2,maxY:a=1.2}=e,c=new Uint16Array(s*(t-r)),f=0;for(let m=r;m<t;m++){let h=l+(a-l)*m/n;for(let R=0;R<s;R++){let _=o+(u-o)*R/s,b=0,d=0,S=0;for(;S<i&&b*b+d*d<=4;){let D=b*b-d*d+_;d=2*b*d+h,b=D,S++}c[f++]=S}}return c}function ne(e,r){let t=new Uint8ClampedArray(4*e.length),s=0;for(let n of e){let i=n===r?0:n*12%256;t[s++]=i,t[s++]=i>>1,t[s++]=i>>2,t[s++]=255}return t}function H(e,r=0,t=e.height){return ne(te(e,r,t),e.iterations)}var V=new Uint8Array([0,97,115,109,1,0,0,0,1,13,1,96,9,127,127,127,127,127,124,124,124,124,0,3,2,1,0,5,4,1,1,1,65,7,19,2,6,114,101,110,100,101,114,0,0,6,109,101,109,111,114,121,2,0,10,245,1,1,242,1,2,3,127,6,124,65,128,128,4,33,11,3,64,32,3,32,4,72,4,64,32,7,32,8,32,7,161,32,3,183,162,32,1,183,163,160,33,14,65,0,33,10,3,64,32,0,32,10,74,4,64,32,5,32,6,32,5,161,32,10,183,162,32,0,183,163,160,33,15,68,0,0,0,0,0,0,0,0,33,12,68,0,0,0,0,0,0,0,0,33,13,65,0,33,9,3,64,32,2,32,9,74,32,12,32,12,162,34,16,32,13,32,13,162,34,17,160,68,0,0,0,0,0,0,16,64,101,113,4,64,32,12,32,12,160,32,13,162,32,14,160,33,13,32,16,32,17,161,32,15,160,33,12,32,9,65,1,106,33,9,12,1,11,11,32,11,32,9,65,12,108,65,255,1,113,65,0,32,2,32,9,71,27,34,9,65,1,117,65,8,116,32,9,114,32,9,65,2,117,65,16,116,114,65,128,128,128,120,114,54,2,0,32,11,65,4,106,33,11,32,10,65,1,106,33,10,12,1,11,11,32,3,65,1,106,33,3,12,1,11,11,11]);var L=65536,C=class{clear(){this.instance=void 0}render(r,t=0,s=r.height){U(r,t,s);let n=4*r.width*(s-t),i=performance.now();try{this.instance??(this.instance=new WebAssembly.Instance(new WebAssembly.Module(V)).exports);let a=this.instance.memory,c=Math.ceil((L+n-a.buffer.byteLength)/L);c>0&&a.grow(c)}catch(a){throw new Error(`WebAssembly unavailable: ${String(a)}`)}let o=performance.now();this.instance.render(r.width,r.height,r.iterations,t,s,r.minX??-2,r.maxX??1,r.minY??-1.2,r.maxY??1.2);let u=performance.now();return{rgba:new Uint8ClampedArray(this.instance.memory.buffer,L,n).slice(),started:o,finished:u,initMs:o-i,copyMs:performance.now()-u}}};var se=new C,ie={calculate(e,r,t,s,n=!1){if(n){let l={origin:performance.timeOrigin,...se.render(e,r,t)};return s?k(l,[l.rgba.buffer]):l}let i=performance.now(),o=H(e,r,t),u={origin:performance.timeOrigin,started:i,finished:performance.now(),rgba:o};return s?k(u,[o.buffer]):u}};P(ie);})();\n/*! Adapted from https://github.com/kubohiroya/benchmark-webworker-wasm-webgpu/blob/1e2c298d597e73099a5b82afee1a232abe367606/src/mandelbrot.ts\nbenchmark-webworker-wasm-webgpu is published under the MIT License (MIT).\n\n(c) 2025 Hiroya Kubo\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n*/\n/*! Bundled license information:\n\ncomlink/dist/esm/comlink.mjs:\n  (**\n   * @license\n   * Copyright 2019 Google LLC\n   * SPDX-License-Identifier: Apache-2.0\n   *)\n*/\n";
 // src/make-worker.ts
 function makeWorker() {
 	const url = URL.createObjectURL(new Blob([worker_source_default], { type: "text/javascript" }));
@@ -562,6 +582,342 @@ function makeWorker() {
 		URL.revokeObjectURL(url);
 	}
 }
+// src/wasm-bytes.ts
+var wasm_bytes_default = new Uint8Array([
+	0,
+	97,
+	115,
+	109,
+	1,
+	0,
+	0,
+	0,
+	1,
+	13,
+	1,
+	96,
+	9,
+	127,
+	127,
+	127,
+	127,
+	127,
+	124,
+	124,
+	124,
+	124,
+	0,
+	3,
+	2,
+	1,
+	0,
+	5,
+	4,
+	1,
+	1,
+	1,
+	65,
+	7,
+	19,
+	2,
+	6,
+	114,
+	101,
+	110,
+	100,
+	101,
+	114,
+	0,
+	0,
+	6,
+	109,
+	101,
+	109,
+	111,
+	114,
+	121,
+	2,
+	0,
+	10,
+	245,
+	1,
+	1,
+	242,
+	1,
+	2,
+	3,
+	127,
+	6,
+	124,
+	65,
+	128,
+	128,
+	4,
+	33,
+	11,
+	3,
+	64,
+	32,
+	3,
+	32,
+	4,
+	72,
+	4,
+	64,
+	32,
+	7,
+	32,
+	8,
+	32,
+	7,
+	161,
+	32,
+	3,
+	183,
+	162,
+	32,
+	1,
+	183,
+	163,
+	160,
+	33,
+	14,
+	65,
+	0,
+	33,
+	10,
+	3,
+	64,
+	32,
+	0,
+	32,
+	10,
+	74,
+	4,
+	64,
+	32,
+	5,
+	32,
+	6,
+	32,
+	5,
+	161,
+	32,
+	10,
+	183,
+	162,
+	32,
+	0,
+	183,
+	163,
+	160,
+	33,
+	15,
+	68,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	33,
+	12,
+	68,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	33,
+	13,
+	65,
+	0,
+	33,
+	9,
+	3,
+	64,
+	32,
+	2,
+	32,
+	9,
+	74,
+	32,
+	12,
+	32,
+	12,
+	162,
+	34,
+	16,
+	32,
+	13,
+	32,
+	13,
+	162,
+	34,
+	17,
+	160,
+	68,
+	0,
+	0,
+	0,
+	0,
+	0,
+	0,
+	16,
+	64,
+	101,
+	113,
+	4,
+	64,
+	32,
+	12,
+	32,
+	12,
+	160,
+	32,
+	13,
+	162,
+	32,
+	14,
+	160,
+	33,
+	13,
+	32,
+	16,
+	32,
+	17,
+	161,
+	32,
+	15,
+	160,
+	33,
+	12,
+	32,
+	9,
+	65,
+	1,
+	106,
+	33,
+	9,
+	12,
+	1,
+	11,
+	11,
+	32,
+	11,
+	32,
+	9,
+	65,
+	12,
+	108,
+	65,
+	255,
+	1,
+	113,
+	65,
+	0,
+	32,
+	2,
+	32,
+	9,
+	71,
+	27,
+	34,
+	9,
+	65,
+	1,
+	117,
+	65,
+	8,
+	116,
+	32,
+	9,
+	114,
+	32,
+	9,
+	65,
+	2,
+	117,
+	65,
+	16,
+	116,
+	114,
+	65,
+	128,
+	128,
+	128,
+	120,
+	114,
+	54,
+	2,
+	0,
+	32,
+	11,
+	65,
+	4,
+	106,
+	33,
+	11,
+	32,
+	10,
+	65,
+	1,
+	106,
+	33,
+	10,
+	12,
+	1,
+	11,
+	11,
+	32,
+	3,
+	65,
+	1,
+	106,
+	33,
+	3,
+	12,
+	1,
+	11,
+	11,
+	11
+]);
+// src/wasm.ts
+var page = 65536;
+/** One instance per execution realm. Compilation is lazy so CSP can forbid Wasm without breaking JS. */
+var WasmKernel = class {
+	clear() {
+		this.instance = void 0;
+	}
+	render(p, start = 0, end = p.height) {
+		validate(p, start, end);
+		const length = 4 * p.width * (end - start);
+		const before = performance.now();
+		try {
+			this.instance ?? (this.instance = new WebAssembly.Instance(new WebAssembly.Module(wasm_bytes_default)).exports);
+			const memory = this.instance.memory;
+			const extra = Math.ceil((page + length - memory.buffer.byteLength) / page);
+			if (extra > 0) memory.grow(extra);
+		} catch (error) {
+			throw new Error(`WebAssembly unavailable: ${String(error)}`);
+		}
+		const started = performance.now();
+		this.instance.render(p.width, p.height, p.iterations, start, end, p.minX ?? -2, p.maxX ?? 1, p.minY ?? -1.2, p.maxY ?? 1.2);
+		const finished = performance.now();
+		return {
+			rgba: new Uint8ClampedArray(this.instance.memory.buffer, page, length).slice(),
+			started,
+			finished,
+			initMs: started - before,
+			copyMs: performance.now() - finished
+		};
+	}
+};
 // src/pool.ts
 function split(start, end, options) {
 	const { mode, rows, workers } = options;
@@ -586,7 +942,7 @@ function split(start, end, options) {
 function check(signal) {
 	if (signal.aborted) throw signal.reason;
 }
-async function request(worker, api, p, band, move, signal) {
+async function request(worker, api, p, band, move, wasm, signal) {
 	check(signal);
 	const scope = new AbortController();
 	const listeners = { signal: scope.signal };
@@ -598,29 +954,43 @@ async function request(worker, api, p, band, move, signal) {
 		worker.addEventListener("messageerror", () => reject(/* @__PURE__ */ new Error("Unreadable Worker response")), listeners);
 	});
 	try {
-		return await Promise.race([failure, api.calculate(p, band.start, band.end, move)]);
+		return await Promise.race([failure, api.calculate(p, band.start, band.end, move, wasm)]);
 	} finally {
 		clearTimeout(timer);
 		scope.abort();
 	}
 }
 var Pool = class {
+	constructor(wasm = new WasmKernel()) {
+		this.wasm = wasm;
+	}
 	cancel() {
+		this.wasm.clear();
 		this.active?.abort(new DOMException("Cancelled", "AbortError"));
 	}
 	async run(params, options, onRow, emit, [start, end] = [0, params.height]) {
 		const p = { ...params };
 		validate(p, start, end);
-		const bands = split(start, end, options);
-		const { mode, transfer, workers } = options;
-		this.cancel();
+		const { transfer, workers } = options;
+		const useWasm = [
+			"wasm-main",
+			"wasm-static",
+			"wasm-dynamic"
+		].includes(options.mode);
+		const mode = useWasm ? options.mode.slice(5) : options.mode;
+		const bands = split(start, end, {
+			...options,
+			mode
+		});
+		if (this.active) this.cancel();
 		const run = this.active = new AbortController();
 		const { signal } = run;
 		const pending = new Set(bands);
-		const record = (b, kind, time = performance.now()) => {
+		const record = (b, kind, time = performance.now(), timing = {}) => {
 			try {
 				emit({
 					...b,
+					...timing,
 					kind,
 					time,
 					bytes: (b.end - b.start) * p.width * 4
@@ -649,11 +1019,14 @@ var Pool = class {
 					const b = bands[cursor++];
 					b.worker = id;
 					record(b, "assigned");
-					const result = await request(worker, api, p, b, transfer, signal);
+					const result = await request(worker, api, p, b, transfer, useWasm, signal);
 					check(signal);
 					const offset = result.origin - performance.timeOrigin;
 					record(b, "started", offset + result.started);
-					record(b, "finished", offset + result.finished);
+					record(b, "finished", offset + result.finished, result.initMs !== void 0 && result.copyMs !== void 0 ? {
+						initMs: result.initMs,
+						copyMs: result.copyMs
+					} : {});
 					accept(b, result.rgba);
 					if (mode === "static") break;
 				}
@@ -669,6 +1042,16 @@ var Pool = class {
 			if (mode === "main" || mode === "yield") for (const b of bands) {
 				check(signal);
 				record(b, "assigned");
+				if (useWasm) {
+					const { started, finished, initMs, copyMs, rgba } = this.wasm.render(p, b.start, b.end);
+					record(b, "started", started);
+					record(b, "finished", finished, {
+						initMs,
+						copyMs
+					});
+					accept(b, rgba);
+					continue;
+				}
 				record(b, "started");
 				const rgba = render(p, b.start, b.end);
 				record(b, "finished");
@@ -713,6 +1096,14 @@ var Metrics = class {
 			t.bytes = e.bytes;
 			this.bytes += e.bytes;
 		}
+		if (e.initMs !== void 0) {
+			this.initMs = (this.initMs ?? 0) + e.initMs;
+			t.initMs = e.initMs;
+		}
+		if (e.copyMs !== void 0) {
+			this.copyMs = (this.copyMs ?? 0) + e.copyMs;
+			t.copyMs = e.copyMs;
+		}
 		this.tasks.set(e.task, t);
 		const key = {
 			targetId: this.targetId,
@@ -749,6 +1140,357 @@ function median(times) {
 function ratio(one, ms, p) {
 	return one > 0 && ms > 0 && p > 0 ? one / ms / p : "";
 }
+// src/gpu.ts
+var MAP_READ = 1;
+var shader = `
+struct Region {
+  width: u32, height: u32, first: u32, rows: u32,
+  iterations: u32, minX: f32, minY: f32, spanX: f32, spanY: f32,
+}
+@group(0) @binding(0) var<uniform> p: Region;
+@group(0) @binding(1) var<storage, read_write> pixels: array<u32>;
+
+@compute @workgroup_size(8, 8)
+fn main(@builtin(global_invocation_id) id: vec3<u32>) {
+  if (id.x >= p.width || id.y >= p.rows) { return; }
+  let cx = p.minX + p.spanX * f32(id.x) / f32(p.width);
+  let cy = p.minY + p.spanY * f32(p.first + id.y) / f32(p.height);
+  var x = 0.0f;
+  var y = 0.0f;
+  var n = 0u;
+  while (n < p.iterations && x*x + y*y <= 4.0) {
+    let next = x*x - y*y + cx;
+    y = 2.0*x*y + cy;
+    x = next;
+    n++;
+  }
+  let red = select((n * 12u) & 255u, 0u, n == p.iterations);
+  pixels[id.y * p.width + id.x] =
+    red | ((red >> 1u) << 8u) | ((red >> 2u) << 16u) | 0xff000000u;
+}`;
+/** Each render owns its device. Times are host wall-clock intervals including queue waits. */
+async function renderGPU(p, start, end, signal) {
+	const t0 = performance.now();
+	validate(p, start, end);
+	signal.throwIfAborted();
+	const gpu = globalThis.navigator?.gpu;
+	if (!gpu) throw new Error("WebGPU unavailable");
+	const { width, height, iterations, minX = -2, maxX = 1, minY = -1.2, maxY = 1.2 } = p;
+	const rows = end - start;
+	const size = width * rows * 4;
+	const nx = Math.ceil(width / 8), ny = Math.ceil(rows / 8);
+	const data = /* @__PURE__ */ new ArrayBuffer(48);
+	new Uint32Array(data).set([
+		width,
+		height,
+		start,
+		rows,
+		iterations
+	]);
+	const bounds = new Float32Array(data, 20, 4);
+	bounds.set([
+		minX,
+		minY,
+		maxX - minX,
+		maxY - minY
+	]);
+	if (!bounds.every(Number.isFinite) || !bounds[2] || !bounds[3] || !Number.isFinite(Math.fround(bounds[2] * width)) || !Number.isFinite(Math.fround(bounds[3] * height))) throw new RangeError("Plane outside WebGPU f32 range");
+	const adapter = await gpu.requestAdapter();
+	signal.throwIfAborted();
+	if (!adapter) throw new Error("WebGPU adapter unavailable");
+	const device = await adapter.requestDevice();
+	const buffers = [];
+	const stop = () => device.destroy();
+	signal.addEventListener("abort", stop, { once: true });
+	try {
+		signal.throwIfAborted();
+		const limits = device.limits;
+		if (size > Math.min(limits.maxBufferSize, limits.maxStorageBufferBindingSize) || Math.max(nx, ny) > limits.maxComputeWorkgroupsPerDimension) throw new RangeError("WebGPU dispatch exceeds device limits");
+		const lost = device.lost.then((info) => {
+			throw new Error("WebGPU device lost: " + info.message);
+		});
+		lost.catch(() => {});
+		const wait = async (pending) => {
+			const value = await Promise.race([pending, lost]);
+			signal.throwIfAborted();
+			return value;
+		};
+		const allocate = (size, usage) => {
+			const buffer = device.createBuffer({
+				size,
+				usage
+			});
+			buffers.push(buffer);
+			return buffer;
+		};
+		for (const filter of [
+			"validation",
+			"out-of-memory",
+			"internal"
+		]) device.pushErrorScope(filter);
+		const uniform = allocate(data.byteLength, 72);
+		const pixels = allocate(size, 132);
+		const staging = allocate(size, 9);
+		const pipeline = await wait(device.createComputePipelineAsync({
+			layout: "auto",
+			compute: {
+				module: device.createShaderModule({ code: shader }),
+				entryPoint: "main"
+			}
+		}));
+		const group = device.createBindGroup({
+			layout: pipeline.getBindGroupLayout(0),
+			entries: [uniform, pixels].map((buffer, binding) => ({
+				binding,
+				resource: { buffer }
+			}))
+		});
+		const t1 = performance.now();
+		device.queue.writeBuffer(uniform, 0, data);
+		await wait(device.queue.onSubmittedWorkDone());
+		const t2 = performance.now();
+		const compute = device.createCommandEncoder();
+		const pass = compute.beginComputePass();
+		pass.setPipeline(pipeline);
+		pass.setBindGroup(0, group);
+		pass.dispatchWorkgroups(nx, ny);
+		pass.end();
+		device.queue.submit([compute.finish()]);
+		await wait(device.queue.onSubmittedWorkDone());
+		const t3 = performance.now();
+		const copy = device.createCommandEncoder();
+		copy.copyBufferToBuffer(pixels, 0, staging, 0, size);
+		device.queue.submit([copy.finish()]);
+		await wait(staging.mapAsync(MAP_READ));
+		let rgba;
+		try {
+			rgba = new Uint8ClampedArray(staging.getMappedRange().slice(0));
+		} finally {
+			staging.unmap();
+		}
+		const t4 = performance.now();
+		for (let i = 0; i < 3; i++) {
+			const error = await wait(device.popErrorScope());
+			if (error) throw new Error("WebGPU: " + error.message);
+		}
+		return {
+			rgba,
+			gpuInit: t1 - t0,
+			gpuUpload: t2 - t1,
+			gpuCompute: t3 - t2,
+			gpuReadback: t4 - t3
+		};
+	} catch (error) {
+		signal.throwIfAborted();
+		throw error;
+	} finally {
+		signal.removeEventListener("abort", stop);
+		for (const buffer of buffers) buffer.destroy();
+		device.destroy();
+	}
+}
+// src/viewer.ts
+var colors = [
+	"#1d6483",
+	"#026451",
+	"#924119",
+	"#6d479d",
+	"#8d234b",
+	"#415e14",
+	"#3a5191",
+	"#795601",
+	"#454848"
+];
+var ended = (r) => r.drawn ?? r.failed ?? r.cancelled;
+function timeline(m) {
+	const rows = [...m.tasks].map(([id, t]) => ({
+		id,
+		t: { ...t }
+	}));
+	const ends = rows.filter((r) => ended(r.t) !== void 0).sort((a, b) => ended(a.t) - ended(b.t));
+	const origin = Math.min(...rows.map((r) => r.t.queued ?? Infinity));
+	const last = ends.at(-1);
+	const elapsed = Math.max(.001, (last ? ended(last.t) : performance.now()) - origin);
+	const frames = [{
+		bytes: 0,
+		work: 0,
+		task: 0
+	}];
+	const order = /* @__PURE__ */ new Map();
+	for (const { id, t } of ends) {
+		const prev = frames.at(-1);
+		const work = t.finished !== void 0 && t.started !== void 0 ? Math.max(0, t.finished - t.started) : 0;
+		frames.push({
+			bytes: prev.bytes + (t.worker || m.mode === "gpu" ? t.bytes ?? 0 : 0),
+			work: prev.work + work,
+			task: id
+		});
+		order.set(id, frames.length - 1);
+	}
+	return {
+		rows,
+		ends,
+		origin,
+		elapsed,
+		frames,
+		order
+	};
+}
+function observe(host, job, comparison, stage) {
+	const doc = host.ownerDocument;
+	const box = doc.createElement("section");
+	box.setAttribute("aria-label", "並列処理の記録");
+	box.style.cssText = "pointer-events:auto;background:#f2f8f9;color:#122f40;font:13px/1.45 system-ui;box-shadow:0 3px 22px #1235;border-radius:9px;padding:8px;overflow:auto;box-sizing:border-box;text-align:left;" + (stage ? "position:absolute;inset:2%;z-index:30" : "position:fixed;bottom:14px;right:14px;width:min(600px,95vw);max-height:85vh;z-index:10000");
+	const head = doc.createElement("strong"), chart = doc.createElement("canvas"), details = doc.createElement("div");
+	chart.width = 960;
+	chart.height = 340;
+	chart.style.width = "100%";
+	chart.style.display = "block";
+	const controls = doc.createElement("div");
+	controls.style.cssText = "display:flex;gap:4px;align-items:center;flex-wrap:wrap";
+	const slider = doc.createElement("input");
+	slider.type = "range";
+	slider.min = "0";
+	slider.setAttribute("aria-label", "完了したタスクの数");
+	slider.style.cssText = "flex:1;min-width:60px";
+	let model = timeline(job.metrics), index = model.ends.length, follow = true, playing = false, disposed = false;
+	let timer;
+	const close = () => {
+		disposed = true;
+		clearTimeout(timer);
+		box.remove();
+	};
+	const button = (text, fn) => {
+		const b = doc.createElement("button");
+		b.textContent = text;
+		b.type = "button";
+		b.onclick = fn;
+		b.style.cssText = "cursor:pointer;background:#113e56;color:white;border:0;border-radius:4px;padding:4px 7px;font-size:12px";
+		controls.append(b);
+		return b;
+	};
+	const select = (n) => {
+		follow = playing = false;
+		index = Math.max(0, Math.min(n, model.ends.length));
+		paint();
+	};
+	button("前へ", () => select(index - 1));
+	controls.append(slider);
+	button("次へ", () => select(index + 1));
+	const play = button("再生", () => {
+		if (playing) {
+			select(index);
+			return;
+		}
+		follow = false;
+		playing = true;
+		if (index === model.ends.length) index = 0;
+		refresh();
+	});
+	button("最新", () => {
+		follow = true;
+		playing = false;
+		refresh();
+	});
+	button("閉じる", close);
+	slider.oninput = () => select(Number(slider.value));
+	box.append(head, chart, controls, details);
+	host.append(box);
+	const g = chart.getContext("2d");
+	const bitmap = doc.createElement("canvas");
+	let version = -1;
+	const paint = () => {
+		const { rows, ends, frames, origin, elapsed, order } = model;
+		const frame = frames[index], focus = ends[index - 1]?.t;
+		const stop = follow ? Infinity : focus ? ended(focus) : origin;
+		const lanes = Number.isInteger(job.count) && job.count > 0 && job.count <= 8 ? job.count : 1, h = 238 / lanes;
+		const x = (v) => 72 + Math.min(1, Math.max(0, (v - origin) / elapsed)) * 600;
+		slider.max = String(ends.length);
+		slider.value = String(index);
+		play.textContent = playing ? "停止" : "再生";
+		head.textContent = "#" + job.metrics.job + "  " + job.metrics.mode + "  ·  " + job.state + "  ·  残り " + (rows.length - index) + " / " + rows.length + "  ·  " + frame.bytes + " B";
+		g.clearRect(0, 0, 960, 340);
+		g.font = "19px sans-serif";
+		g.fillStyle = "#103248";
+		g.fillText("待機 ░   計算 ▰   受渡し ▨   中止・失敗 ×", 10, 25);
+		g.fillText("担当行 / タスク", 717, 25);
+		for (let i = 0; i < lanes; i++) {
+			const y = 42 + i * h;
+			g.fillStyle = "#dfe9ee";
+			g.fillRect(72, y, 600, h - 3);
+			g.fillStyle = "#103248";
+			g.fillText(job.count ? "W" + (i + 1) : job.metrics.mode === "gpu" ? "GPU" : "CPU", 5, y + h / 2 + 6);
+		}
+		const band = (a, b, y, color, pattern = false) => {
+			if (a === void 0 || b === void 0 || a > stop) return;
+			const left = x(a), right = x(Math.min(stop, b));
+			g.fillStyle = color;
+			g.fillRect(left, y, Math.max(1, right - left), h - 4);
+			if (pattern) {
+				g.fillStyle = "#fff9";
+				for (let j = left + 2; j < right; j += 6) g.fillRect(j, y, 2, h - 4);
+			}
+		};
+		if (ends.length !== version && job.image.length && job.size <= 1024) {
+			bitmap.width = bitmap.height = job.size;
+			bitmap.getContext("2d")?.putImageData(new ImageData(job.image, job.size), 0, 0);
+			version = ends.length;
+		}
+		for (const { id, t } of rows) {
+			const lane = t.worker ?? 0;
+			const y = 42 + Math.max(0, lane - 1) * h;
+			if (t.assigned === void 0 || t.assigned > stop) continue;
+			band(t.assigned, t.started, y, "#a7bfcb", true);
+			band(t.finished, t.drawn, y, "#d18324", true);
+			band(t.started, t.finished, y, colors[lane]);
+			if ((t.cancelled ?? t.failed ?? Infinity) <= stop) {
+				g.fillStyle = "#b13734";
+				g.fillText("×", x(t.cancelled ?? t.failed), y + h / 2 + 6);
+			}
+			if ((order.get(id) ?? Infinity) > index) continue;
+			const top = 42 + 238 * t.start / job.size, height = 238 * (t.end - t.start) / job.size;
+			g.fillStyle = colors[lane];
+			g.fillRect(720, top, 220, Math.max(1, height));
+			if (t.drawn !== void 0 && bitmap.width === job.size) g.drawImage(bitmap, 0, t.start, job.size, t.end - t.start, 810, top, 130, Math.max(1, height));
+			if (height > 20) {
+				g.fillStyle = "white";
+				g.fillText("#" + id + " W" + lane, 723, top + 20, 84);
+			}
+			if (frame.task === id) {
+				g.strokeStyle = "#ffbf24";
+				g.lineWidth = 3;
+				g.strokeRect(720, top, 220, Math.max(2, height));
+				g.strokeRect(x(t.assigned), y, Math.max(3, x(ended(t)) - x(t.assigned)), h - 4);
+			}
+		}
+		g.fillStyle = "#103248";
+		g.fillText("0 ms", 72, 312);
+		g.fillText(elapsed.toFixed(2) + " ms", 554, 312);
+		if (focus && focus.assigned !== void 0 && focus.queued !== void 0) {
+			g.fillStyle = "#758faa";
+			g.fillRect(x(focus.queued), 278, Math.max(1, x(focus.assigned) - x(focus.queued)), 5);
+		}
+		const span = focus ? ended(focus) - origin : 0;
+		const util = span > 0 && job.metrics.mode !== "gpu" ? (100 * frame.work / lanes / span).toFixed(1) + "%" : "—";
+		details.textContent = (focus ? "#" + frame.task + "  W" + focus.worker + "  行 [" + focus.start + ", " + focus.end + ")  " + (focus.cancelled !== void 0 ? "中止" : focus.failed !== void 0 ? "失敗" : "完了") : "開始") + "  ·  稼働率 " + util + "  ·  " + comparison + " " + (job.error || (!rows.length ? "記録なし" : ends.length < rows.length ? "未完了の区間あり" : ""));
+	};
+	function refresh() {
+		clearTimeout(timer);
+		if (disposed) return;
+		if (follow) {
+			model = timeline(job.metrics);
+			index = model.ends.length;
+		}
+		if (playing) {
+			index = Math.min(index + 1, model.ends.length);
+			if (index === model.ends.length) playing = false;
+		}
+		paint();
+		if (playing || follow && job.state === "running") timer = setTimeout(refresh, playing ? 300 : 100);
+	}
+	refresh();
+	return close;
+}
 // src/extension.ts
 var ParallelExtension = class {
 	constructor(scratch) {
@@ -757,6 +1499,7 @@ var ParallelExtension = class {
 		this.ids = /* @__PURE__ */ new WeakMap();
 		this.events = /* @__PURE__ */ new WeakMap();
 		this.seq = 0;
+		this.wasm = new WasmKernel();
 		this.threads = /* @__PURE__ */ new WeakMap();
 		this.runtime = scratch.vm?.runtime;
 		for (const name of [
@@ -769,7 +1512,13 @@ var ParallelExtension = class {
 		this.port = port;
 	}
 	reset() {
-		for (const j of this.jobs.values()) j.pool.cancel();
+		for (const j of this.jobs.values()) {
+			j.pool.cancel();
+			j.abort.abort();
+		}
+		this.wasm.clear();
+		this.closeView?.();
+		this.closeView = void 0;
 		this.jobs.clear();
 		this.overlay?.remove();
 		this.overlay = void 0;
@@ -796,7 +1545,18 @@ var ParallelExtension = class {
 		};
 	}
 	available(a) {
-		switch (String(a.NAME)) {
+		const name = String(a.NAME);
+		if (name === "gpu") return globalThis.navigator && "gpu" in navigator ? "probe on run" : "WebGPU unavailable";
+		if ([
+			"wasm-main",
+			"wasm-static",
+			"wasm-dynamic"
+		].includes(name)) {
+			if (typeof WebAssembly === "undefined") return "WebAssembly unavailable";
+			if (name !== "wasm-main" && typeof Worker === "undefined") return "Worker unavailable";
+			return "probe on run";
+		}
+		switch (name) {
 			case "main":
 			case "yield": return "yes";
 			case "static":
@@ -827,7 +1587,12 @@ var ParallelExtension = class {
 		if (!this.threads.has(thread)) this.threads.set(thread, "script-" + id);
 		const mode = String(a.MODE), size = Number(a.SIZE), iterations = Number(a.ITER);
 		const start = Number(a.FROM), end = Number(a.TO) === -1 ? size : Number(a.TO);
-		const count = ["main", "yield"].includes(mode) ? 0 : Number(a.COUNT);
+		const count = [
+			"main",
+			"yield",
+			"wasm-main",
+			"gpu"
+		].includes(mode) ? 0 : Number(a.COUNT);
 		const key = JSON.stringify([
 			size,
 			iterations,
@@ -835,7 +1600,7 @@ var ParallelExtension = class {
 			end
 		]);
 		const metrics = new Metrics(id, owner, this.threads.get(thread), mode, this.port);
-		const pool = new Pool();
+		const pool = new Pool(this.wasm);
 		const j = {
 			id,
 			owner,
@@ -846,6 +1611,7 @@ var ParallelExtension = class {
 			start,
 			end,
 			pool,
+			abort: new AbortController(),
 			metrics,
 			series: JSON.stringify([
 				key,
@@ -887,12 +1653,70 @@ var ParallelExtension = class {
 				validate(p, start, end);
 				if (!["copy", "transfer"].includes(String(a.SEND))) throw Error("Use copy or transfer");
 				if (others.reduce((s, x) => s + x.count, 0) + count > 8) throw Error("Maximum eight active Workers");
-				if (mode === "main" && size * size * iterations > 27e8) throw Error("Reduce main workload");
+				if ((mode === "main" || mode === "wasm-main") && size * size * iterations > 27e8) throw Error("Reduce main workload");
 				j.image = new Uint8ClampedArray(size * size * 4);
 				if (typeof requestAnimationFrame === "function") frame = requestAnimationFrame(tick);
-				await pool.run(p, {
+				if (mode === "gpu") {
+					const info = {
+						worker: 0,
+						task: 1,
+						start,
+						end,
+						bytes: (end - start) * size * 4
+					};
+					const before = performance.now();
+					metrics.record({
+						...info,
+						kind: "queued",
+						time: before
+					});
+					metrics.record({
+						...info,
+						kind: "assigned",
+						time: before
+					});
+					try {
+						const { rgba, ...timing } = await renderGPU(p, start, end, j.abort.signal);
+						j.abort.signal.throwIfAborted();
+						j.gpu = timing;
+						const t = before + timing.gpuInit + timing.gpuUpload;
+						metrics.record({
+							...info,
+							kind: "started",
+							time: t
+						});
+						metrics.record({
+							...info,
+							kind: "finished",
+							time: t + timing.gpuCompute
+						});
+						metrics.record({
+							...info,
+							kind: "received",
+							time: performance.now()
+						});
+						j.image.set(rgba, start * size * 4);
+						j.rows = end - start;
+						metrics.record({
+							...info,
+							kind: "drawn",
+							time: performance.now()
+						});
+					} catch (err) {
+						metrics.record({
+							...info,
+							kind: j.abort.signal.aborted ? "cancelled" : "failed",
+							time: performance.now()
+						});
+						throw err;
+					}
+				} else await pool.run(p, {
 					mode,
-					workers: mode === "main" || mode === "yield" ? 1 : count,
+					workers: [
+						"main",
+						"yield",
+						"wasm-main"
+					].includes(mode) ? 1 : count,
 					rows: Number(a.ROWS),
 					transfer: a.SEND === "transfer"
 				}, (row, pixels) => {
@@ -924,7 +1748,11 @@ var ParallelExtension = class {
 		await Promise.all([...this.jobs.values()].filter((j) => j.owner === u.target.id).map((j) => j.done));
 	}
 	abort(a, u) {
-		this.find(a, u)?.pool.cancel();
+		const job = this.find(a, u);
+		if (job?.state === "running") {
+			job.abort.abort();
+			job.pool.cancel();
+		}
 	}
 	task(a, u) {
 		const t = this.find(a, u)?.metrics.tasks.get(Number(a.TASK));
@@ -936,12 +1764,31 @@ var ParallelExtension = class {
 		const m = j.metrics;
 		const same = [...this.jobs.values()].filter((x) => x.owner === j.owner && x.key === j.key && x.state === "done");
 		switch (a.FIELD) {
+			case "gpuInit":
+			case "gpuUpload":
+			case "gpuCompute":
+			case "gpuReadback": return j.gpu?.[a.FIELD] ?? "";
+			case "wasmInit": return m.initMs ?? "";
+			case "wasmCopy": return m.copyMs ?? "";
+			case "display": return j.display ?? "";
+			case "withDisplay": return j.display === void 0 ? "" : m.ms + j.display;
+			case "mismatch":
+			case "firstMismatch": {
+				const ref = same.find((x) => x.mode === "main");
+				if (!ref || j.state !== "done") return "";
+				let count = 0;
+				for (let i = j.start * j.size * 4; i < j.end * j.size * 4; i += 4) if (ref.image[i] !== j.image[i] || ref.image[i + 1] !== j.image[i + 1] || ref.image[i + 2] !== j.image[i + 2]) {
+					if (a.FIELD === "firstMismatch") return [i / 4 % j.size, Math.floor(i / 4 / j.size)].join(",");
+					count++;
+				}
+				return a.FIELD === "mismatch" ? count : "";
+			}
 			case "state": return j.state;
 			case "error": return j.error;
 			case "requested": return j.mode;
 			case "actual": return j.rows ? j.mode : "";
 			case "ms": return j.state === "done" ? Math.round(m.ms * 100) / 100 : "";
-			case "bytes": return j.count ? m.bytes : 0;
+			case "bytes": return j.count || j.mode === "gpu" ? m.bytes : 0;
 			case "frame": return m.frame || "";
 			case "workers": return new Set([...m.tasks.values()].map((t) => t.worker).filter(Boolean)).size;
 			case "tasks": return m.tasks.size;
@@ -969,9 +1816,24 @@ var ParallelExtension = class {
 		const i = (y * j.size + x) * 4;
 		return j.image[i] * 65536 + j.image[i + 1] * 256 + j.image[i + 2];
 	}
+	inspect(a, u) {
+		this.openView(a, u, true);
+	}
+	panel(a, u) {
+		this.openView(a, u, false);
+	}
+	openView(a, u, stage) {
+		const j = this.find(a, u);
+		if (!j || typeof document === "undefined") return;
+		const parent = this.scratch.renderer?.canvas.parentElement;
+		const main = [...this.jobs.values()].find((x) => x.mode === "main" && x.key === j.key && x.owner === j.owner && x.state === "done");
+		this.closeView?.();
+		this.closeView = observe(stage && parent ? parent : document.body, j, main && j.metrics.ms ? "逐次比 " + (main.metrics.ms / j.metrics.ms).toFixed(2) + "倍" : "逐次比 —", Boolean(stage && parent));
+	}
 	show(a, u) {
 		const j = this.find(a, u);
 		if (!j || j.state !== "done") return;
+		const before = performance.now();
 		const canvas = this.overlay ?? document.createElement("canvas");
 		canvas.width = canvas.height = j.size;
 		canvas.getContext("2d")?.putImageData(new ImageData(j.image, j.size), 0, 0);
@@ -980,6 +1842,7 @@ var ParallelExtension = class {
 			canvas.style.cssText = "position:absolute;right:3%;top:23%;width:49%;pointer-events:none";
 			host.append(canvas);
 			this.overlay = canvas;
+			j.display = performance.now() - before;
 		}
 	}
 };

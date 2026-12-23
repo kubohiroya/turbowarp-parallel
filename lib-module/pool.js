@@ -1,6 +1,7 @@
 import { releaseProxy, wrap } from 'comlink';
 import { integer, render, validate } from './kernel.js';
 import { makeWorker } from './make-worker.js';
+import { WasmKernel } from './wasm.js';
 function split(start, end, options) {
     const { mode, rows, workers } = options;
     integer(workers, 1, 8, 'workers');
@@ -22,7 +23,7 @@ function check(signal) {
 }
 // Termination alone leaves pending Comlink calls unresolved. Reject the wait
 // explicitly, and remove all temporary listeners on every exit path.
-async function request(worker, api, p, band, move, signal) {
+async function request(worker, api, p, band, move, wasm, signal) {
     check(signal);
     const scope = new AbortController();
     const listeners = { signal: scope.signal };
@@ -34,7 +35,7 @@ async function request(worker, api, p, band, move, signal) {
         worker.addEventListener('messageerror', () => reject(new Error('Unreadable Worker response')), listeners);
     });
     try {
-        return await Promise.race([failure, api.calculate(p, band.start, band.end, move)]);
+        return await Promise.race([failure, api.calculate(p, band.start, band.end, move, wasm)]);
     }
     finally {
         clearTimeout(timer);
@@ -42,21 +43,28 @@ async function request(worker, api, p, band, move, signal) {
     }
 }
 export class Pool {
+    constructor(wasm = new WasmKernel()) {
+        this.wasm = wasm;
+    }
     cancel() {
+        this.wasm.clear();
         this.active?.abort(new DOMException('Cancelled', 'AbortError'));
     }
     async run(params, options, onRow, emit, [start, end] = [0, params.height]) {
         const p = { ...params };
         validate(p, start, end);
-        const bands = split(start, end, options);
-        const { mode, transfer, workers } = options;
-        this.cancel();
+        const { transfer, workers } = options;
+        const useWasm = ['wasm-main', 'wasm-static', 'wasm-dynamic'].includes(options.mode);
+        const mode = useWasm ? options.mode.slice(5) : options.mode;
+        const bands = split(start, end, { ...options, mode });
+        if (this.active)
+            this.cancel();
         const run = this.active = new AbortController();
         const { signal } = run;
         const pending = new Set(bands);
-        const record = (b, kind, time = performance.now()) => {
+        const record = (b, kind, time = performance.now(), timing = {}) => {
             try {
-                emit({ ...b, kind, time, bytes: (b.end - b.start) * p.width * 4 });
+                emit({ ...b, ...timing, kind, time, bytes: (b.end - b.start) * p.width * 4 });
             }
             catch {
                 // Observers are optional and cannot change the result.
@@ -88,11 +96,11 @@ export class Pool {
                     const b = bands[cursor++];
                     b.worker = id;
                     record(b, 'assigned');
-                    const result = await request(worker, api, p, b, transfer, signal);
+                    const result = await request(worker, api, p, b, transfer, useWasm, signal);
                     check(signal);
                     const offset = result.origin - performance.timeOrigin;
                     record(b, 'started', offset + result.started);
-                    record(b, 'finished', offset + result.finished);
+                    record(b, 'finished', offset + result.finished, result.initMs !== undefined && result.copyMs !== undefined ? { initMs: result.initMs, copyMs: result.copyMs } : {});
                     accept(b, result.rgba);
                     if (mode === 'static')
                         break;
@@ -112,6 +120,13 @@ export class Pool {
                 for (const b of bands) {
                     check(signal);
                     record(b, 'assigned');
+                    if (useWasm) {
+                        const { started, finished, initMs, copyMs, rgba } = this.wasm.render(p, b.start, b.end);
+                        record(b, 'started', started);
+                        record(b, 'finished', finished, { initMs, copyMs });
+                        accept(b, rgba);
+                        continue;
+                    }
                     record(b, 'started');
                     const rgba = render(p, b.start, b.end);
                     record(b, 'finished');

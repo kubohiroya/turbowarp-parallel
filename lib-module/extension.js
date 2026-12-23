@@ -3,6 +3,9 @@ import definitions from './block-definitions.json' with { type: 'json' };
 import { Pool } from './pool.js';
 import { validate } from './kernel.js';
 import { Metrics, median, ratio } from './metrics.js';
+import { WasmKernel } from './wasm.js';
+import { renderGPU } from './gpu.js';
+import { observe } from './viewer.js';
 export class ParallelExtension {
     constructor(scratch) {
         this.scratch = scratch;
@@ -10,6 +13,7 @@ export class ParallelExtension {
         this.ids = new WeakMap();
         this.events = new WeakMap();
         this.seq = 0;
+        this.wasm = new WasmKernel();
         this.threads = new WeakMap();
         this.runtime = scratch.vm?.runtime;
         for (const name of ['PROJECT_STOP_ALL', 'PROJECT_LOADED', 'RUNTIME_DISPOSED'])
@@ -19,8 +23,13 @@ export class ParallelExtension {
         this.port = port;
     }
     reset() {
-        for (const j of this.jobs.values())
+        for (const j of this.jobs.values()) {
             j.pool.cancel();
+            j.abort.abort();
+        }
+        this.wasm.clear();
+        this.closeView?.();
+        this.closeView = undefined;
         this.jobs.clear();
         this.overlay?.remove();
         this.overlay = undefined;
@@ -47,7 +56,17 @@ export class ParallelExtension {
         };
     }
     available(a) {
-        switch (String(a.NAME)) {
+        const name = String(a.NAME);
+        if (name === 'gpu')
+            return globalThis.navigator && 'gpu' in navigator ? 'probe on run' : 'WebGPU unavailable';
+        if (['wasm-main', 'wasm-static', 'wasm-dynamic'].includes(name)) {
+            if (typeof WebAssembly === 'undefined')
+                return 'WebAssembly unavailable';
+            if (name !== 'wasm-main' && typeof Worker === 'undefined')
+                return 'Worker unavailable';
+            return 'probe on run';
+        }
+        switch (name) {
             case 'main':
             case 'yield':
                 return 'yes';
@@ -83,10 +102,10 @@ export class ParallelExtension {
             this.threads.set(thread, 'script-' + id);
         const mode = String(a.MODE), size = Number(a.SIZE), iterations = Number(a.ITER);
         const start = Number(a.FROM), end = Number(a.TO) === -1 ? size : Number(a.TO);
-        const count = ['main', 'yield'].includes(mode) ? 0 : Number(a.COUNT);
+        const count = ['main', 'yield', 'wasm-main', 'gpu'].includes(mode) ? 0 : Number(a.COUNT);
         const key = JSON.stringify([size, iterations, start, end]);
         const metrics = new Metrics(id, owner, this.threads.get(thread), mode, this.port);
-        const pool = new Pool();
+        const pool = new Pool(this.wasm);
         const j = {
             id,
             owner,
@@ -97,6 +116,7 @@ export class ParallelExtension {
             start,
             end,
             pool,
+            abort: new AbortController(),
             metrics,
             series: JSON.stringify([key, mode, a.ROWS, a.SEND]),
             state: 'running',
@@ -131,20 +151,47 @@ export class ParallelExtension {
                     throw Error('Use copy or transfer');
                 if (others.reduce((s, x) => s + x.count, 0) + count > 8)
                     throw Error('Maximum eight active Workers');
-                if (mode === 'main' && size * size * iterations > 2700000000)
+                if ((mode === 'main' || mode === 'wasm-main') && size * size * iterations > 2700000000)
                     throw Error('Reduce main workload');
                 j.image = new Uint8ClampedArray(size * size * 4);
                 if (typeof requestAnimationFrame === 'function')
                     frame = requestAnimationFrame(tick);
-                await pool.run(p, {
-                    mode: mode,
-                    workers: mode === 'main' || mode === 'yield' ? 1 : count,
-                    rows: Number(a.ROWS),
-                    transfer: a.SEND === 'transfer',
-                }, (row, pixels) => {
-                    j.image.set(pixels, row * size * 4);
-                    j.rows += pixels.length / (size * 4);
-                }, (e) => metrics.record(e), [start, end]);
+                if (mode === 'gpu') {
+                    const info = { worker: 0, task: 1, start, end, bytes: (end - start) * size * 4 };
+                    const before = performance.now();
+                    metrics.record({ ...info, kind: 'queued', time: before });
+                    metrics.record({ ...info, kind: 'assigned', time: before });
+                    try {
+                        const { rgba, ...timing } = await renderGPU(p, start, end, j.abort.signal);
+                        j.abort.signal.throwIfAborted();
+                        j.gpu = timing;
+                        const t = before + timing.gpuInit + timing.gpuUpload;
+                        metrics.record({ ...info, kind: 'started', time: t });
+                        metrics.record({ ...info, kind: 'finished', time: t + timing.gpuCompute });
+                        metrics.record({ ...info, kind: 'received', time: performance.now() });
+                        j.image.set(rgba, start * size * 4);
+                        j.rows = end - start;
+                        metrics.record({ ...info, kind: 'drawn', time: performance.now() });
+                    }
+                    catch (err) {
+                        metrics.record({
+                            ...info,
+                            kind: j.abort.signal.aborted ? 'cancelled' : 'failed',
+                            time: performance.now(),
+                        });
+                        throw err;
+                    }
+                }
+                else
+                    await pool.run(p, {
+                        mode: mode,
+                        workers: ['main', 'yield', 'wasm-main'].includes(mode) ? 1 : count,
+                        rows: Number(a.ROWS),
+                        transfer: a.SEND === 'transfer',
+                    }, (row, pixels) => {
+                        j.image.set(pixels, row * size * 4);
+                        j.rows += pixels.length / (size * 4);
+                    }, (e) => metrics.record(e), [start, end]);
                 j.state = 'done';
             }
             catch (err) {
@@ -175,7 +222,11 @@ export class ParallelExtension {
         await Promise.all([...this.jobs.values()].filter((j) => j.owner === u.target.id).map((j) => j.done));
     }
     abort(a, u) {
-        this.find(a, u)?.pool.cancel();
+        const job = this.find(a, u);
+        if (job?.state === 'running') {
+            job.abort.abort();
+            job.pool.cancel();
+        }
     }
     task(a, u) {
         const t = this.find(a, u)?.metrics.tasks.get(Number(a.TASK));
@@ -188,6 +239,36 @@ export class ParallelExtension {
         const m = j.metrics;
         const same = [...this.jobs.values()].filter((x) => x.owner === j.owner && x.key === j.key && x.state === 'done');
         switch (a.FIELD) {
+            case 'gpuInit':
+            case 'gpuUpload':
+            case 'gpuCompute':
+            case 'gpuReadback':
+                return j.gpu?.[a.FIELD] ?? '';
+            case 'wasmInit':
+                return m.initMs ?? '';
+            case 'wasmCopy':
+                return m.copyMs ?? '';
+            case 'display':
+                return j.display ?? '';
+            case 'withDisplay':
+                return j.display === undefined ? '' : m.ms + j.display;
+            case 'mismatch':
+            case 'firstMismatch': {
+                const ref = same.find((x) => x.mode === 'main');
+                if (!ref || j.state !== 'done')
+                    return '';
+                let count = 0;
+                for (let i = j.start * j.size * 4; i < j.end * j.size * 4; i += 4) {
+                    if (ref.image[i] !== j.image[i] ||
+                        ref.image[i + 1] !== j.image[i + 1] ||
+                        ref.image[i + 2] !== j.image[i + 2]) {
+                        if (a.FIELD === 'firstMismatch')
+                            return [(i / 4) % j.size, Math.floor(i / 4 / j.size)].join(',');
+                        count++;
+                    }
+                }
+                return a.FIELD === 'mismatch' ? count : '';
+            }
             case 'state':
                 return j.state;
             case 'error':
@@ -199,7 +280,7 @@ export class ParallelExtension {
             case 'ms':
                 return j.state === 'done' ? Math.round(m.ms * 100) / 100 : '';
             case 'bytes':
-                return j.count ? m.bytes : 0;
+                return j.count || j.mode === 'gpu' ? m.bytes : 0;
             case 'frame':
                 return m.frame || '';
             case 'workers':
@@ -244,10 +325,27 @@ export class ParallelExtension {
         const i = (y * j.size + x) * 4;
         return j.image[i] * 65536 + j.image[i + 1] * 256 + j.image[i + 2];
     }
+    inspect(a, u) {
+        this.openView(a, u, true);
+    }
+    panel(a, u) {
+        this.openView(a, u, false);
+    }
+    openView(a, u, stage) {
+        const j = this.find(a, u);
+        if (!j || typeof document === 'undefined')
+            return;
+        const parent = this.scratch.renderer?.canvas
+            .parentElement;
+        const main = [...this.jobs.values()].find((x) => x.mode === 'main' && x.key === j.key && x.owner === j.owner && x.state === 'done');
+        this.closeView?.();
+        this.closeView = observe(stage && parent ? parent : document.body, j, main && j.metrics.ms ? '逐次比 ' + (main.metrics.ms / j.metrics.ms).toFixed(2) + '倍' : '逐次比 —', Boolean(stage && parent));
+    }
     show(a, u) {
         const j = this.find(a, u);
         if (!j || j.state !== 'done')
             return;
+        const before = performance.now();
         const canvas = this.overlay ?? document.createElement('canvas');
         canvas.width = canvas.height = j.size;
         canvas.getContext('2d')?.putImageData(new ImageData(j.image, j.size), 0, 0);
@@ -257,6 +355,7 @@ export class ParallelExtension {
             canvas.style.cssText = 'position:absolute;right:3%;top:23%;width:49%;pointer-events:none';
             host.append(canvas);
             this.overlay = canvas;
+            j.display = performance.now() - before;
         }
     }
 }

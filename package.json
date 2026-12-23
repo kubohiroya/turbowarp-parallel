@@ -1,7 +1,7 @@
 {
   "name": "@kubohiroya/turbowarp-parallel",
-  "version": "0.1.0",
-  "description": "Explore task scheduling and Worker communication with Mandelbrot images in TurboWarp.",
+  "version": "0.2.0",
+  "description": "Explore JS, Wasm and WebGPU scheduling, Worker communication and task timelines in TurboWarp.",
   "author": {
     "name": "Hiroya Kubo",
     "email": "hiroya@cuc.ac.jp",
@@ -46,6 +46,8 @@
     "scripts/check-distribution.ts",
     "scripts/distribution-artifacts.ts",
     "scripts/prepare-release.ts",
+    "assembly/",
+    "scripts/wasm.mjs",
     "scripts/worker.mjs"
   ],
   "publishConfig": {
@@ -88,6 +90,7 @@
     "@kubohiroya/turbowarp-extension-manifest": "^0.10.2",
     "@kubohiroya/vite-plugin-turbowarp-extension": "^1.0.2",
     "@types/node": "^24.19.2",
+    "assemblyscript": "0.27.31",
     "comlink": "4.4.2",
     "esbuild": "0.25.12",
     "eslint": "^9.39.5",

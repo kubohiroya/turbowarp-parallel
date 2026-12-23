@@ -21,6 +21,8 @@ export declare class Metrics {
     readonly mode: string;
     readonly sink?: TracePort | undefined;
     tasks: Map<number, Times>;
+    initMs?: number;
+    copyMs?: number;
     bytes: number;
     frame: number;
     ms: number;
