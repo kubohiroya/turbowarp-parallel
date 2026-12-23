@@ -36,6 +36,8 @@ jobs:
       - name: Verify samples and prepare site
         run: node scripts/prepare-pages.mjs
       - uses: actions/configure-pages@v5
+        with:
+          enablement: true
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site
