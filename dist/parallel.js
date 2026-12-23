@@ -117,7 +117,7 @@ var block_definitions_default = {
 			"opcode": "metric",
 			"blockType": "REPORTER",
 			"text": "job [ID] field [FIELD]",
-			"description": "state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, frame, progress, tasks, workers, speedup, efficiency, median or match. Also mismatch, firstMismatch, wasmInit, wasmCopy, gpuInit, gpuUpload, gpuCompute, gpuReadback, display, withDisplay.",
+			"description": "state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, sentBytes (Worker arguments as UTF-8 JSON), receivedBytes (Worker RGBA), frame, progress, tasks, workers, speedup, efficiency, median or match. Also mismatch, firstMismatch, wasmInit, wasmCopy, gpuInit, gpuUpload, gpuCompute, gpuReadback, display, withDisplay.",
 			"arguments": {
 				"ID": {
 					"type": "STRING",
@@ -133,7 +133,7 @@ var block_definitions_default = {
 			"opcode": "task",
 			"blockType": "REPORTER",
 			"text": "job [ID] task [TASK] field [FIELD]",
-			"description": "One-based task. Inspect start, end, worker, bytes and lifecycle timestamps.",
+			"description": "One-based task. Inspect start, end, worker, bytes, sentBytes, receivedBytes and lifecycle timestamps.",
 			"arguments": {
 				"ID": {
 					"type": "STRING",
@@ -942,7 +942,7 @@ function split(start, end, options) {
 function check(signal) {
 	if (signal.aborted) throw signal.reason;
 }
-async function request(worker, api, p, band, move, wasm, signal) {
+async function request(worker, api, args, signal) {
 	check(signal);
 	const scope = new AbortController();
 	const listeners = { signal: scope.signal };
@@ -954,12 +954,13 @@ async function request(worker, api, p, band, move, wasm, signal) {
 		worker.addEventListener("messageerror", () => reject(/* @__PURE__ */ new Error("Unreadable Worker response")), listeners);
 	});
 	try {
-		return await Promise.race([failure, api.calculate(p, band.start, band.end, move, wasm)]);
+		return await Promise.race([failure, api.calculate(...args)]);
 	} finally {
 		clearTimeout(timer);
 		scope.abort();
 	}
 }
+var encoder = new TextEncoder();
 var Pool = class {
 	constructor(wasm = new WasmKernel()) {
 		this.wasm = wasm;
@@ -986,14 +987,15 @@ var Pool = class {
 		const run = this.active = new AbortController();
 		const { signal } = run;
 		const pending = new Set(bands);
-		const record = (b, kind, time = performance.now(), timing = {}) => {
+		const record = (b, kind, time = performance.now(), detail = {}) => {
 			try {
 				emit({
 					...b,
-					...timing,
+					...detail,
 					kind,
 					time,
-					bytes: (b.end - b.start) * p.width * 4
+					bytes: (b.end - b.start) * p.width * 4,
+					...mode === "dynamic" || mode === "static" ? { transport: transfer ? "transfer" : "copy" } : {}
 				});
 			} catch {}
 		};
@@ -1001,7 +1003,7 @@ var Pool = class {
 		const accept = (b, rgba) => {
 			check(signal);
 			if (!pending.has(b) || rgba.length !== (b.end - b.start) * p.width * 4) throw new Error("Duplicate or incomplete result");
-			record(b, "received");
+			record(b, "received", performance.now(), { receivedBytes: b.worker ? rgba.byteLength : 0 });
 			check(signal);
 			onRow(b.start, rgba);
 			pending.delete(b);
@@ -1018,8 +1020,16 @@ var Pool = class {
 					check(signal);
 					const b = bands[cursor++];
 					b.worker = id;
-					record(b, "assigned");
-					const result = await request(worker, api, p, b, transfer, useWasm, signal);
+					const args = [
+						p,
+						b.start,
+						b.end,
+						transfer,
+						useWasm
+					];
+					const sentBytes = encoder.encode(JSON.stringify(args)).byteLength;
+					record(b, "assigned", performance.now(), { sentBytes });
+					const result = await request(worker, api, args, signal);
 					check(signal);
 					const offset = result.origin - performance.timeOrigin;
 					record(b, "started", offset + result.started);
@@ -1081,11 +1091,22 @@ var Metrics = class {
 		this.sink = sink;
 		this.tasks = /* @__PURE__ */ new Map();
 		this.bytes = 0;
+		this.sentBytes = 0;
+		this.receivedBytes = 0;
 		this.frame = 0;
 		this.ms = 0;
 	}
 	record(e) {
-		const t = this.tasks.get(e.task) ?? {};
+		const t = this.tasks.get(e.task) ?? {
+			sentBytes: 0,
+			receivedBytes: 0
+		};
+		const sentBytes = e.sentBytes ?? 0;
+		const receivedBytes = e.receivedBytes ?? 0;
+		this.sentBytes += sentBytes;
+		this.receivedBytes += receivedBytes;
+		t.sentBytes = (t.sentBytes ?? 0) + sentBytes;
+		t.receivedBytes = (t.receivedBytes ?? 0) + receivedBytes;
 		Object.assign(t, {
 			start: e.start,
 			end: e.end,
@@ -1115,10 +1136,12 @@ var Metrics = class {
 				threadId: this.threadId,
 				op: "mark"
 			}, () => ({ diff: {
-				version: 1,
+				version: 2,
 				job: this.job,
 				mode: this.mode,
-				...e
+				...e,
+				sentBytes,
+				receivedBytes
 			} }));
 		} catch {}
 	}
@@ -1168,8 +1191,23 @@ fn main(@builtin(global_invocation_id) id: vec3<u32>) {
   pixels[id.y * p.width + id.x] =
     red | ((red >> 1u) << 8u) | ((red >> 2u) << 16u) | 0xff000000u;
 }`;
+function acquire(request, signal, discard) {
+	return new Promise((resolve, reject) => {
+		const abort = () => reject(signal.reason);
+		signal.addEventListener("abort", abort, { once: true });
+		if (signal.aborted) abort();
+		request.then((resource) => {
+			signal.removeEventListener("abort", abort);
+			if (signal.aborted) discard?.(resource);
+			else resolve(resource);
+		}, (error) => {
+			signal.removeEventListener("abort", abort);
+			reject(error);
+		});
+	});
+}
 /** Each render owns its device. Times are host wall-clock intervals including queue waits. */
-async function renderGPU(p, start, end, signal) {
+async function renderGPU(p, start, end, signal, inspectAdapter) {
 	const t0 = performance.now();
 	validate(p, start, end);
 	signal.throwIfAborted();
@@ -1195,12 +1233,16 @@ async function renderGPU(p, start, end, signal) {
 		maxY - minY
 	]);
 	if (!bounds.every(Number.isFinite) || !bounds[2] || !bounds[3] || !Number.isFinite(Math.fround(bounds[2] * width)) || !Number.isFinite(Math.fround(bounds[3] * height))) throw new RangeError("Plane outside WebGPU f32 range");
-	const adapter = await gpu.requestAdapter();
+	const adapter = await acquire(gpu.requestAdapter(), signal);
 	signal.throwIfAborted();
 	if (!adapter) throw new Error("WebGPU adapter unavailable");
-	const device = await adapter.requestDevice();
+	inspectAdapter?.(adapter);
+	const device = await acquire(adapter.requestDevice(), signal, (d) => d.destroy());
 	const buffers = [];
-	const stop = () => device.destroy();
+	let stop;
+	const cancelled = new Promise((_, reject) => {
+		stop = () => reject(signal.reason);
+	});
 	signal.addEventListener("abort", stop, { once: true });
 	try {
 		signal.throwIfAborted();
@@ -1211,7 +1253,11 @@ async function renderGPU(p, start, end, signal) {
 		});
 		lost.catch(() => {});
 		const wait = async (pending) => {
-			const value = await Promise.race([pending, lost]);
+			const value = await Promise.race([
+				pending,
+				lost,
+				cancelled
+			]);
 			signal.throwIfAborted();
 			return value;
 		};
@@ -1289,6 +1335,70 @@ async function renderGPU(p, start, end, signal) {
 		device.destroy();
 	}
 }
+// node_modules/.pnpm/@kubohiroya+turbowarp-algorithm-trace@0.2.0/node_modules/@kubohiroya/turbowarp-algorithm-trace/dist/history.js
+var empty = () => ({
+	read: 0,
+	write: 0,
+	insert: 0,
+	delete: 0,
+	swap: 0,
+	compare: 0,
+	failed: 0
+});
+function createHistory({ limit = 1e3, capacity = 2097152 } = {}) {
+	if (!Number.isSafeInteger(limit) || limit < 0 || !Number.isSafeInteger(capacity) || capacity < 0) throw new RangeError("Expected non-negative history limits");
+	const frames = [];
+	const counts = empty();
+	let bytes = 0;
+	let value;
+	let imageBytes = 0;
+	let dropped = 0;
+	return {
+		frames,
+		counts,
+		get dropped() {
+			return dropped;
+		},
+		get bytes() {
+			return bytes;
+		},
+		append(event, elapsed) {
+			if (event.error || event.op === "error") counts.failed++;
+			else if (Object.hasOwn(counts, event.op)) counts[event.op]++;
+			if (!limit || !capacity) return;
+			const diff = event.diff;
+			const change = !event.error && [
+				"snapshot",
+				"write",
+				"insert",
+				"delete",
+				"swap"
+			].includes(event.op);
+			if (change) {
+				value = diff?.deleted ? void 0 : diff?.value;
+				imageBytes = value === void 0 ? 0 : 3 * JSON.stringify(value).length;
+				if (imageBytes > capacity) value = void 0;
+			}
+			const size = 192 + 3 * JSON.stringify(event).length + (change ? 0 : imageBytes);
+			while (frames.length && (frames.length >= limit || bytes + size > capacity)) {
+				bytes -= frames.shift().bytes;
+				dropped++;
+			}
+			if (size > capacity) {
+				dropped++;
+				return;
+			}
+			frames.push({
+				event,
+				counts: { ...counts },
+				elapsed,
+				value,
+				bytes: size
+			});
+			bytes += size;
+		}
+	};
+}
 // src/viewer.ts
 var colors = [
 	"#1d6483",
@@ -1302,13 +1412,37 @@ var colors = [
 	"#454848"
 ];
 var ended = (r) => r.drawn ?? r.failed ?? r.cancelled;
-function timeline(m) {
+function timeline(m, limit = 1024) {
 	const rows = [...m.tasks].map(([id, t]) => ({
 		id,
 		t: { ...t }
 	}));
-	const ends = rows.filter((r) => ended(r.t) !== void 0).sort((a, b) => ended(a.t) - ended(b.t));
+	const completed = rows.filter((r) => ended(r.t) !== void 0).sort((a, b) => ended(a.t) - ended(b.t));
 	const origin = Math.min(...rows.map((r) => r.t.queued ?? Infinity));
+	const history = createHistory({
+		limit,
+		capacity: 4194304
+	});
+	let bytes = 0, work = 0, sequence = 0;
+	for (const { id, t } of completed) {
+		if (t.worker || m.mode === "gpu") bytes += t.bytes ?? 0;
+		if (t.finished !== void 0 && t.started !== void 0) work += Math.max(0, t.finished - t.started);
+		history.append({
+			version: 1,
+			runId: "parallel-" + m.job,
+			sequence: ++sequence,
+			targetId: m.targetId,
+			threadId: m.threadId,
+			name: "parallel",
+			op: "mark",
+			diff: {
+				task: id,
+				bytes,
+				work
+			}
+		}, ended(t) - origin);
+	}
+	const ends = completed.slice(history.dropped);
 	const last = ends.at(-1);
 	const elapsed = Math.max(.001, (last ? ended(last.t) : performance.now()) - origin);
 	const frames = [{
@@ -1317,15 +1451,10 @@ function timeline(m) {
 		task: 0
 	}];
 	const order = /* @__PURE__ */ new Map();
-	for (const { id, t } of ends) {
-		const prev = frames.at(-1);
-		const work = t.finished !== void 0 && t.started !== void 0 ? Math.max(0, t.finished - t.started) : 0;
-		frames.push({
-			bytes: prev.bytes + (t.worker || m.mode === "gpu" ? t.bytes ?? 0 : 0),
-			work: prev.work + work,
-			task: id
-		});
-		order.set(id, frames.length - 1);
+	for (const { event } of history.frames) {
+		const frame = event.diff;
+		frames.push(frame);
+		order.set(frame.task, frames.length - 1);
 	}
 	return {
 		rows,
@@ -1333,7 +1462,8 @@ function timeline(m) {
 		origin,
 		elapsed,
 		frames,
-		order
+		order,
+		dropped: history.dropped
 	};
 }
 function observe(host, job, comparison, stage) {
@@ -1408,7 +1538,7 @@ function observe(host, job, comparison, stage) {
 		slider.max = String(ends.length);
 		slider.value = String(index);
 		play.textContent = playing ? "停止" : "再生";
-		head.textContent = "#" + job.metrics.job + "  " + job.metrics.mode + "  ·  " + job.state + "  ·  残り " + (rows.length - index) + " / " + rows.length + "  ·  " + frame.bytes + " B";
+		head.textContent = "#" + job.metrics.job + "  " + job.metrics.mode + "  ·  " + job.state + "  ·  残り " + (rows.length - index - model.dropped) + " / " + rows.length + "  ·  " + frame.bytes + " B" + (model.dropped ? "  ·  履歴から除外 " + model.dropped + "件" : "");
 		g.clearRect(0, 0, 960, 340);
 		g.font = "19px sans-serif";
 		g.fillStyle = "#103248";
@@ -1472,7 +1602,7 @@ function observe(host, job, comparison, stage) {
 		}
 		const span = focus ? ended(focus) - origin : 0;
 		const util = span > 0 && job.metrics.mode !== "gpu" ? (100 * frame.work / lanes / span).toFixed(1) + "%" : "—";
-		details.textContent = (focus ? "#" + frame.task + "  W" + focus.worker + "  行 [" + focus.start + ", " + focus.end + ")  " + (focus.cancelled !== void 0 ? "中止" : focus.failed !== void 0 ? "失敗" : "完了") : "開始") + "  ·  稼働率 " + util + "  ·  " + comparison + " " + (job.error || (!rows.length ? "記録なし" : ends.length < rows.length ? "未完了の区間あり" : ""));
+		details.textContent = (focus ? "#" + frame.task + "  W" + focus.worker + "  行 [" + focus.start + ", " + focus.end + ")  " + (focus.cancelled !== void 0 ? "中止" : focus.failed !== void 0 ? "失敗" : "完了") : "開始") + "  ·  稼働率 " + util + "  ·  " + comparison + " " + (job.error || (!rows.length ? "記録なし" : ends.length + model.dropped < rows.length ? "未完了の区間あり" : ""));
 	};
 	function refresh() {
 		clearTimeout(timer);
@@ -1788,6 +1918,8 @@ var ParallelExtension = class {
 			case "requested": return j.mode;
 			case "actual": return j.rows ? j.mode : "";
 			case "ms": return j.state === "done" ? Math.round(m.ms * 100) / 100 : "";
+			case "sentBytes": return m.sentBytes;
+			case "receivedBytes": return m.receivedBytes;
 			case "bytes": return j.count || j.mode === "gpu" ? m.bytes : 0;
 			case "frame": return m.frame || "";
 			case "workers": return new Set([...m.tasks.values()].map((t) => t.worker).filter(Boolean)).size;
