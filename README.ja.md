@@ -1,0 +1,19 @@
+# TurboWarp-Parallel
+
+<img src="assets/block-icon.svg" alt="" width="48" height="48">
+
+[English](README.md) | 日本語
+
+同じマンデルブロ集合を5通りの方法で描き、画像の一致、時計の動き、処理時間を比べるTurboWarp Plus拡張です。
+
+## 実習
+
+[compare.sb3](samples/compare.sb3) をPlus Editorで開き、同梱された拡張の内容を確認して、信頼できる場合にサンドボックス外の実行を許可します。緑の旗で一括、行ごと、1 Worker、4 Worker固定分割、4 Worker動的分割を順に実行します。Same pixels? が yes、Status が done になるか確認してください。時計が止まる方式を予想し、COUNTとROWSを変えて再実行します。
+
+Pages公開後は [Editorで開く](https://turbowarp.org/editor?project_url=https://kubohiroya.github.io/turbowarp-parallel/samples/compare.sb3)・[SB3](https://kubohiroya.github.io/turbowarp-parallel/samples/compare.sb3) も利用できます。
+
+## 制約
+
+Workerを使えない場合は error を読み、main または yield を明示的に選んでください。main は完了まで画面操作が止まります。まず小さな画像から試してください。上限は同時8 Worker、16ジョブ、画像の一辺1024、反復4096回。停止で履歴と表示を消去します。
+
+[ブロック一覧](README.md#block-reference)・[計測と履歴](docs/metrics.md)・[ライセンス](LICENSE)

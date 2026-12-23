@@ -1,0 +1,16 @@
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>TurboWarp Parallel</title><style>html{color-scheme:light dark;font:17px/1.55 system-ui}body{max-width:48rem;margin:auto;padding:1rem}h2{font-size:1.1em;margin-top:2em}</style><script defer src="https://kubohiroya.github.io/turbowarp-plus-site-header/dist/auto.js"></script><h1>TurboWarp Parallel</h1><a href="samples/compare.sb3">Download SB3</a> · <a href="https://turbowarp.org/editor?project_url=https://kubohiroya.github.io/turbowarp-parallel/samples/compare.sb3">Open in Editor</a><p>Review the embedded extension and allow unsandboxed execution if trusted. Click the green flag to compare five schedules. Expect matching pixels and status done.</p><p>拡張を確認して実行を許可し、緑の旗で5通りの実行時間と時計の動きを比べます。画素の一致は yes、完了は done です。</p><h2 id="available">support for [NAME]</h2><p>JS main/yield, Worker static/dynamic. Worker availability is provisional until launch.</p>
+<h2 id="cores">logical processors</h2><p>A browser hint. The pool is limited to eight Workers.</p>
+<h2 id="submit">Mandelbrot [SIZE] iterations [ITER] rows [FROM] to [TO] mode [MODE] workers [COUNT] band [ROWS] send [SEND]</h2><p>Submit a job. Use main, yield, static or dynamic. Row indices start at zero, end exclusive, -1 for full height. Use copy or transfer.</p>
+<h2 id="last">last job ID</h2><p>Most recent job in this script.</p>
+<h2 id="waitJob">wait for job [ID]</h2><p>Use last for the current script.</p>
+<h2 id="waitAll">wait for all jobs</h2><p>Wait for the current target’s pending jobs.</p>
+<h2 id="abort">cancel job [ID]</h2><p>Stop work and settle waiters.</p>
+<h2 id="metric">job [ID] field [FIELD]</h2><p>state, error, requested, actual, ms, compute, wait, roundtrip, draw, bytes, frame, progress, tasks, workers, speedup, efficiency, median or match.</p>
+<h2 id="task">job [ID] task [TASK] field [FIELD]</h2><p>One-based task. Inspect start, end, worker, bytes and lifecycle timestamps.</p>
+<h2 id="pixel">job [ID] pixel x [X] y [Y]</h2><p>RGB as a packed integer. Empty for unavailable pixels.</p>
+<h2 id="show">show job [ID] on stage</h2><p>Show the result with a stage overlay. Stop to remove.</p>
+<h2 id="completed">when parallel completed</h2><p>Read the event job ID inside this script.</p>
+<h2 id="failed">when parallel failed</h2><p>Read the event job ID inside this script.</p>
+<h2 id="idle">when parallel idle</h2><p>Read the event job ID inside this script.</p>
+<h2 id="allDone">when parallel allDone</h2><p>Read the event job ID inside this script.</p>
+<h2 id="eventJob">event job ID</h2><p>Job for this event thread.</p>
