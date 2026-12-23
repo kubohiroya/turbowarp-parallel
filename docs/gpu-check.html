@@ -1,0 +1,84 @@
+<!doctype html>
+<html lang="ja">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>MacでWebGPUを計測 | TurboWarp Parallel</title>
+<style>
+body{margin:4vh auto;padding:0 5%;max-width:850px;color:#192e47;background:#f3f7fa;font:16px/1.7 system-ui}
+section{background:white;border:1px solid #d4e0eb;border-radius:16px;padding:1.25rem;margin:1rem 0}
+h1,h2,p{margin:0 0 .6rem}h1{font-size:1.65rem}h2{font-size:1.15rem}
+b,code{color:#006962}input,button{font:inherit;border:1px solid #869aae;border-radius:7px;padding:.4rem .7rem}
+input[type=text]{display:block;width:100%;box-sizing:border-box;margin-bottom:.7rem}
+button{color:white;background:#006962;cursor:pointer;margin:.6rem 0}button:disabled{opacity:.5;cursor:default}
+#status{display:block;font-weight:bold}pre{overflow:auto}canvas{display:block;margin:auto}
+</style>
+<b>TurboWarp Parallel　/　#263</b>
+<h1>MacでWebGPUを計測</h1>
+<p>Chromeでこのタブを手前に置いてください。入力内容と結果の自動送信はありません。</p>
+<section>
+<h2>1　5条件をまとめて測る</h2>
+<p>既知解 3×2、17×19 の一部、240×180 の3試行を順に描画します。</p>
+<button id="run">計測を開始</button>
+<output id="status" aria-live="polite"></output>
+<pre id="summary"></pre>
+<div id="picture"></div>
+</section>
+<section>
+<h2>2　Macの情報を添える</h2>
+<p> →「このMacについて」で機種、チップ、macOSの版を確認します。シリアル番号は不要です。</p>
+<label>機種・チップ・macOSの版<input type="text" id="mac" placeholder="例　MacBook Pro / M1 Max / macOS 15.5"></label>
+<p>新しいタブのアドレス欄に <code>chrome://gpu</code> と入力し、WebGPU の行と GPU0 または *ACTIVE* の行を確認してください。</p>
+<label>GPU名・ドライバー版（表示がなければ「版表示なし」）<input type="text" id="driver" placeholder="例　Apple M1 Max / 版表示なし"></label>
+<label><input type="checkbox" id="confirmed"> WebGPU が Hardware accelerated で、使用中のGPU名も確認しました</label>
+</section>
+<section>
+<h2>3　結果を保存</h2>
+<p>保存したJSONをチャットに添付してください。判定不能や失敗の場合も診断用に保存できます。</p>
+<button id="save" disabled>JSONを保存</button>
+</section>
+<script src="gpu-cases.js"></script>
+<script>
+const el = id => document.getElementById(id);
+let report;
+el('run').onclick = async () => {
+  el('run').disabled = el('save').disabled = true;
+  el('status').textContent = '計測中…';
+  el('summary').textContent = '';
+  document.querySelectorAll('canvas').forEach(c => c.remove());
+  report = {date:new Date().toISOString(), browser:navigator.userAgent, units:'ms', test:'263', eligible:false};
+  try {
+    if (!navigator.gpu) throw Error('WebGPU API がありません');
+    const results = await gpuLab.measure();
+    const backend = gpuLab.classify(results);
+    const correct = results.length === 5 && !results[0].f64 && !results[0].f32 &&
+      results.every(r => r.f32 <= .01 * (r.end-r.start) * r.p.width);
+    const eligible = correct && backend.every(k => k === 'non-fallback');
+    Object.assign(report, {results, backend, correct, eligible});
+    el('picture').append(document.querySelector('canvas'));
+    el('status').textContent = !correct ? '画素差が基準外です。診断用に保存してください。' :
+      eligible ? '5条件が基準内です。下の手順でGPUを照合してください。' :
+      'ソフトウェアGPUまたは判定不能です。実機記録の対象外です。';
+    el('summary').textContent = [...new Set(backend)].join(', ') + ' / ' + results[0].adapter.vendor +
+      '\n描画込み(ms)　f32差 / f64差（画素）\n' +
+      results.map((r,i) => (i+1)+'　'+r.withDraw.toFixed(2)+'　'+r.f32+' / '+r.f64).join('\n');
+  } catch(e) {
+    report.error = String(e);
+    el('status').textContent = '計測できませんでした。Chromeのグラフィック アクセラレーションを確認してください。';
+    el('summary').textContent = report.error;
+  } finally {
+    el('run').disabled = el('save').disabled = false;
+  }
+};
+el('save').onclick = () => {
+  const mac = el('mac').value.trim(), driver = el('driver').value.trim();
+  const confirmed = el('confirmed').checked;
+  const candidate = Boolean(report.eligible && confirmed && mac && driver);
+  const data = JSON.stringify({...report, mac, driver, confirmed, candidate}, null, 2);
+  const link = document.createElement('a');
+  link.href = URL.createObjectURL(new Blob([data], {type:'application/json'}));
+  link.download = candidate ? 'gpu-263.json' : 'gpu-263-diagnostic.json';
+  link.click();
+  setTimeout(() => URL.revokeObjectURL(link.href), 30000);
+};
+</script>
+</html>

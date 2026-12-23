@@ -1,3 +1,4 @@
+import {build} from "esbuild";
 import console from 'node:console';
 import {cp, mkdir, rm} from 'node:fs/promises';
 import {URL} from 'node:url';
@@ -14,3 +15,7 @@ for (const {name} of manifest.samples) {
   await cp(new URL(`samples/${name}.sb3`, root), new URL(`samples/${name}.sb3`, output));
 }
 console.log('GitHub Pages artifact: _site/');
+await build({
+  entryPoints: ['tests/gpu-cases.mjs'], bundle: true, format: 'iife',
+  globalName: 'gpuLab', outfile: '_site/gpu-cases.js'
+});
