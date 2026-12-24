@@ -37,6 +37,6 @@
     "Load the shared TurboWarp Plus header in docs/index.html and let the page follow the reader's colour scheme.",
     "Run pnpm run check before publishing generated artifacts.",
     "Enable an unset GitHub Pages site through the API; publish complete block documentation with stable opcode anchors and connect getInfo().docsURI; verify the live content and deployment commit.",
-    "Provide a minimal samples/<meaningful-name>.sb3 using the extension blocks, maintain editable source and samples/manifest.json, run samples:build and samples:check, and link the Pages-hosted SB3 from both READMEs through TurboWarp Editor project_url. Set extension.unsandboxed explicitly; embed the tested bundle when unsandboxed consent is required. Deploy the _site artifact prepared by pages:build."
+    "Provide a minimal samples/<meaningful-name>.sb3 using the extension blocks, maintain editable source and samples/manifest.json, run samples:build and samples:check, and link the Pages-hosted SB3 from both READMEs through TurboWarp Plus Editor project_url. Set extension.unsandboxed explicitly; embed the distributed bundle unchanged so Plus Editor recognizes the npm release. Deploy the _site artifact prepared by pages:build."
   ]
 }
