@@ -8,10 +8,10 @@ Compare scheduling strategies for a Mandelbrot image in TurboWarp Plus. Measure 
 
 ## What it does
 
-Open [compare.sb3](samples/compare.sb3) in Plus Editor. Inspect the embedded JS, allow unsandboxed execution for this trusted build and click the green flag. The demo runs main, yield, one Worker, four static Workers and a dynamic queue. Expect “Same pixels?” to read “yes” and “Status” to read “done”. Change COUNT or ROWS on a submit block, stop and repeat. Time depends on the device.
+Open [compare.sb3](samples/compare.sb3) in Plus Editor and click the green flag. The demo runs main, yield, one Worker, four static Workers and a dynamic queue. Expect “Same pixels?” to read “yes” and “Status” to read “done”. Change COUNT or ROWS on a submit block, stop and repeat. Time depends on the device.
 If a Worker fails, read Error and Try. Compare Main ms and Yield ms and watch the clock during those first two runs. Later Worker runs are skipped. The green flag clears the message and retries.
 
-After Pages deployment: [open in TurboWarp](https://turbowarp.org/editor?project_url=https://kubohiroya.github.io/turbowarp-parallel/samples/compare.sb3) · [SB3](https://kubohiroya.github.io/turbowarp-parallel/samples/compare.sb3).
+After Pages deployment: [open in TurboWarp Plus Editor](https://kubohiroya.github.io/turbowarp-plus-editor/editor.html?lang=en&project_url=https://kubohiroya.github.io/turbowarp-parallel/samples/compare.sb3) · [SB3](https://kubohiroya.github.io/turbowarp-parallel/samples/compare.sb3).
 
 ## Requirements and safety
 
