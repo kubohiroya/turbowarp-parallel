@@ -9,8 +9,11 @@ import { WasmKernel } from './wasm.js';
 import { renderGPU } from './gpu.js';
 import { observe } from './viewer.js';
 import { installWorkerTasks } from './tasks/port.js';
-export class ParallelExtension {
+import { TaskBlocks } from './tasks/blocks.js';
+import { isJapanese, japaneseMenuTexts } from './japanese-labels.js';
+export class ParallelExtension extends TaskBlocks {
     constructor(scratch) {
+        super(scratch);
         this.scratch = scratch;
         this.jobs = new Map();
         this.ids = new WeakMap();
@@ -72,6 +75,7 @@ export class ParallelExtension {
         });
     }
     reset() {
+        this.resetTasks();
         this.experiment?.abort();
         for (const j of this.jobs.values()) {
             j.pool.cancel();
@@ -87,6 +91,9 @@ export class ParallelExtension {
         this.ids = new WeakMap();
     }
     getInfo() {
+        const japanese = isJapanese(this.scratch.translate);
+        const label = (b) => (japanese ? b.ja : undefined) ?? this.scratch.translate(b.text);
+        this.registerEventMenu();
         return {
             id: config.id,
             name: this.scratch.translate(definitions.extensionName),
@@ -95,7 +102,7 @@ export class ParallelExtension {
             blocks: definitions.blocks.map((b) => ({
                 opcode: b.opcode,
                 blockType: b.blockType === 'HAT' ? 'event' : this.scratch.BlockType[b.blockType],
-                text: this.scratch.translate(b.text),
+                text: label(b),
                 isEdgeActivated: false,
                 shouldRestartExistingThreads: false,
                 arguments: Object.fromEntries(Object.entries(b.arguments).map(([key, a]) => [
@@ -103,6 +110,15 @@ export class ParallelExtension {
                     { ...a, type: this.scratch.ArgumentType[a.type] },
                 ])),
             })),
+            menus: Object.fromEntries(Object.entries(definitions.menus).map(([name, { acceptReporters, items }]) => [
+                name,
+                {
+                    acceptReporters,
+                    items: typeof items === 'string' ? items : items.map(({ text, value }) => ({
+                        value, text: (japanese ? japaneseMenuTexts[text] : undefined) ?? this.scratch.translate(text),
+                    })),
+                },
+            ])),
         };
     }
     available(a) {

@@ -66,6 +66,8 @@ describe('the port on the runtime', () => {
     listeners.get('PROJECT_STOP_ALL')!();
     expect(runner.reset).toHaveBeenCalledOnce();
     listeners.get('RUNTIME_DISPOSED')!();
-    expect(Reflect.has(runtime, WORKER_TASKS_PORT)).toBe(false);
+    expect(runner.reset).toHaveBeenCalledTimes(2);
+    // The VM goes on with another project and the same extensions.
+    expect(Reflect.get(runtime, WORKER_TASKS_PORT)).toBe(port);
   });
 });

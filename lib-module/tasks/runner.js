@@ -22,15 +22,18 @@ export class TaskRunner {
         return this.slots.size;
     }
     /** Registering the same module again changes nothing. Returns a function that removes it. */
-    register({ id, source, methods }) {
+    register({ id, source, methods, uses = {} }) {
         if (!NAME.test(id) || !source || !methods.length || !methods.every((name) => NAME.test(name))) {
             throw new TaskError('INVALID_INPUT', 'A Worker module needs an id, a source and the names of its methods.');
         }
+        if (!Object.keys(uses).every((name) => methods.includes(name))) {
+            throw new TaskError('INVALID_INPUT', 'Only a method of the module can declare what it uses.');
+        }
         const known = this.modules.get(id);
-        if (known && (known.source !== source || known.methods.join() !== methods.join())) {
+        if (known && (known.source !== source || known.methods.join() !== methods.join() || JSON.stringify(known.uses) !== JSON.stringify(uses))) {
             throw new TaskError('DUPLICATE', `Another Worker module has the id ${id}.`);
         }
-        const module = known ?? { id, source, methods: [...methods] };
+        const module = known ?? { id, source, methods: [...methods], uses: structuredClone(uses) };
         this.modules.set(id, module);
         return () => {
             if (this.modules.get(id) !== module)
@@ -44,6 +47,15 @@ export class TaskRunner {
     }
     has(task) {
         return this.find(task) !== undefined;
+    }
+    /** The names of all tasks. */
+    list() {
+        return [...this.modules.values()].flatMap(({ id, methods }) => methods.map((method) => `${id}/${method}`));
+    }
+    /** What a task declares. Undefined if there is no such task. */
+    uses(task) {
+        const found = this.find(task);
+        return found && (Object.hasOwn(found.module.uses, found.method) ? found.module.uses[found.method] : {});
     }
     /** Throws without touching any buffer if the task cannot be queued. */
     submit(request, hooks = {}) {
@@ -283,11 +295,11 @@ function hostFor(job) {
     const check = () => { if (!live())
         throw new TaskError('CANCELLED', 'The task has ended.'); };
     // What a hook throws must not look like a mistake of the task, which does not wait for it.
-    const notify = (action) => {
+    const notify = async (action) => {
         if (!live())
             return;
         try {
-            action();
+            await action();
         }
         catch (error) {
             console.error(error);

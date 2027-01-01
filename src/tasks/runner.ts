@@ -4,12 +4,22 @@ import {
   messageOf, pack, TASK_PROTOCOL, TaskError, type RunResponse, type TaskArray, type TaskArrays, type TaskHost, type TaskWorkerApi
 } from './protocol.js';
 
+/** Names that a task takes from the blocks of a project. */
+export interface TaskUses {
+  /** Arrays that it needs in `input.arrays`. */
+  buffers?: readonly string[];
+  /** Functions that it can ask for with `context.call`. */
+  functions?: readonly string[];
+}
+
 export interface WorkerModule {
   /** Tasks are called `id/method`. */
   id: string;
   /** A classic script without imports that calls `exposeTasks`. */
   source: string;
   methods: readonly string[];
+  /** For the blocks, by method. They give a task the scope variables with these names, and nothing else. */
+  uses?: Readonly<Record<string, TaskUses>>;
 }
 
 /**
@@ -33,7 +43,8 @@ export interface TaskRequest {
 /** None of them is called after the task has ended or was cancelled. The arrays belong to the receiver. */
 export interface TaskHooks {
   onProgress?(done: number, total: number): void;
-  onPost?(name: string, data: unknown, arrays: TaskArrays): void;
+  /** A post counts as on its way until this has settled. The task does not wait for it. */
+  onPost?(name: string, data: unknown, arrays: TaskArrays): unknown;
   /** The task goes on when this has settled. */
   onEmit?(name: string, data: unknown, arrays: TaskArrays): void | Promise<void>;
   /** The answer has to be something that can be cloned. */
@@ -134,15 +145,18 @@ export class TaskRunner {
   }
 
   /** Registering the same module again changes nothing. Returns a function that removes it. */
-  public register({id, source, methods}: WorkerModule): () => void {
+  public register({id, source, methods, uses = {}}: WorkerModule): () => void {
     if (!NAME.test(id) || !source || !methods.length || !methods.every((name) => NAME.test(name))) {
       throw new TaskError('INVALID_INPUT', 'A Worker module needs an id, a source and the names of its methods.');
     }
+    if (!Object.keys(uses).every((name) => methods.includes(name))) {
+      throw new TaskError('INVALID_INPUT', 'Only a method of the module can declare what it uses.');
+    }
     const known = this.modules.get(id);
-    if (known && (known.source !== source || known.methods.join() !== methods.join())) {
+    if (known && (known.source !== source || known.methods.join() !== methods.join() || JSON.stringify(known.uses) !== JSON.stringify(uses))) {
       throw new TaskError('DUPLICATE', `Another Worker module has the id ${id}.`);
     }
-    const module = known ?? {id, source, methods: [...methods]};
+    const module = known ?? {id, source, methods: [...methods], uses: structuredClone(uses)};
     this.modules.set(id, module);
     return () => {
       if (this.modules.get(id) !== module) return;
@@ -154,6 +168,17 @@ export class TaskRunner {
 
   public has(task: string): boolean {
     return this.find(task) !== undefined;
+  }
+
+  /** The names of all tasks. */
+  public list(): string[] {
+    return [...this.modules.values()].flatMap(({id, methods}) => methods.map((method) => `${id}/${method}`));
+  }
+
+  /** What a task declares. Undefined if there is no such task. */
+  public uses(task: string): TaskUses | undefined {
+    const found = this.find(task);
+    return found && (Object.hasOwn(found.module.uses!, found.method) ? found.module.uses![found.method] : {});
   }
 
   /** Throws without touching any buffer if the task cannot be queued. */
@@ -383,10 +408,10 @@ function hostFor(job: Job): TaskHost {
   const live = () => job.state === 'running' && !job.stopped;
   const check = () => { if (!live()) throw new TaskError('CANCELLED', 'The task has ended.'); };
   // What a hook throws must not look like a mistake of the task, which does not wait for it.
-  const notify = (action: () => void) => {
+  const notify = async (action: () => unknown) => {
     if (!live()) return;
     try {
-      action();
+      await action();
     } catch (error) {
       console.error(error);
     }

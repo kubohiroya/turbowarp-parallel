@@ -1,6 +1,6 @@
 # 任意の処理を Worker で動かす設計
 
-**段階1を実装済み**（拡張から使う API まで）。作品のブロックとイベントへの接続は段階2。
+**段階2まで実装済み**。拡張から使う API と、作品で使うブロックがある。
 
 ## 作るもの
 
@@ -22,6 +22,9 @@ JS や Wasm で書いた処理を拡張が登録し、Worker で動かす。DOM 
 | `src/tasks/runner.ts` | Worker の使い回し、待ち行列、期限、取消 |
 | `src/tasks/buffers.ts` | 配列の参照と所有権 |
 | `src/tasks/port.ts` | VM の runtime に置く口 |
+| `src/tasks/blocks.ts` | 作品のブロック。通知、関数呼び出し、配列 |
+| `src/tasks/providers.ts` | Events・Named Values・Named Functions の口 |
+| `src/tasks/stage-image.ts` | 配列をステージに描く |
 | `src/tasks/builtin-tasks.ts` | 組み込みの `parallel/mandelbrot` と `parallel/average` |
 
 ## 使い方
@@ -57,7 +60,61 @@ const job = tasks.submit(
 const outcome = await job.done;   // 失敗や取消でも reject しない
 ```
 
+処理が作品の配列や関数を使うなら、名前を登録時に宣言する。ブロックから開始したとき、宣言した名前のスコープ変数だけが渡る。
+
+```ts
+tasks.register({id: 'my-filter', source, methods: ['tiles'], uses: {tiles: {buffers: ['pixels'], functions: ['draw']}}});
+```
+
 同じ id に違うモジュールは登録できない（`DUPLICATE`）。作品の文字列を Worker のコードとして動かす口はない。Blob の Worker は配信元と同じオリジンで動くので、作品を開いただけで保存データや通信に届いてしまうため。
+
+## 作品のブロック
+
+```text
+スコープ [pixels] = (配列データ [A] を貸す)  [draw] = (関数 [下書きを描く])
+  処理を開始 [my-filter/tiles] 設定 [{"width":320}] 通知先 [描画]
+
+イベント [描画] が届くたびに 1 件まで同時に実行
+  もし <(通知の [種類]) = [tile]> なら
+    配列データ (通知の配列 [rgba]) を幅 [320] の画像として 上から (通知のデータ [y]) 行目に表示
+```
+
+ブロックの一覧は [README](../README.md#block-reference) にある。
+
+### スコープから渡す
+
+- 処理に渡るのは、`uses` で宣言した名前だけ。値は開始した時点の写しで、あとから変数を変えても、スコープを抜けても変わらない。
+- 名前が足りない、関数や配列でない、という場合は開始しない。理由は `処理の最後のエラー` に入る。
+- 配列はそのまま入れれば写し、`配列データ [A] を [貸す]`・`[渡しきる]` を通せば `lend`・`move` になる。
+- `context.call(name, data, arrays)` は、写した関数だけを呼ぶ。`data` が引数になり、配列は同じ名前の引数に参照で入る。参照は関数が終わると消える。
+- 定義ブロックの中で開始した処理には、呼び出し元のスコープは見えない。
+- Named Values 0.10.0 以降の `scopes/v1` の `read` を使う。関数を呼ぶには Named Functions も必要。宣言のない処理には、どちらも要らない。
+
+### 通知
+
+通知先は [Events](https://github.com/kubohiroya/turbowarp-events) のハットで受ける。Named Values のハットには届かない。
+
+| 種類 | 届き方 |
+|---|---|
+| `progress` | 前の通知の受信が終わってから、その時点の進みだけを送る |
+| 処理が付けた名前 | `emit` では、受信が終わるまで処理が次へ進まない。`post` では進む |
+| `done`・`failed`・`cancelled` | 処理が終わった後に1回だけ |
+
+- 1つの処理の通知は、1件ずつ順に届く。`tryEmit` と `send` は受信の終わりが分からず、古い進みがたまり、配列を消す時期も決められない。そのため `sendAndWait` を使う。
+- 途中結果の配列は、受信したスクリプトがすべて終わると消える。残すなら `写す`。
+- 遅い受信は処理も遅らせる。その時間も期限（30秒）に含まれる。
+- 受信側が一杯（`FULL`）なら、通知を捨てずに送り直す。
+- 途中結果を受けたスクリプトは、その処理の終わりを待てない。互いに待ち合うため、`終わるまで待つ` はエラーになる。
+- 停止と作品の切替の後は何も届かない。
+- 完了はジョブの状態を正本とする。通知先を「なし」にしても、`終わるまで待つ` や Named Functions の `await` で使える。
+
+### エラー
+
+`処理の最後のエラー` は、そのスクリプトで最後に実行した処理か配列のブロックのもので、成功すると空になる。`LENT: …` のように符号で始まる。符号は版が変わっても変えない。
+
+### 画像
+
+ステージの幅いっぱいに、背景の上、ペンとスプライトの下に描く。幅320なら240行までが見える（ステージが480×360のとき）。停止すると消える。
 
 ## Worker からのコールバック
 
@@ -88,6 +145,7 @@ const outcome = await job.done;   // 失敗や取消でも reject しない
 - 貸した配列は、処理が返さなくても、失敗しても戻る。処理が同じ名前で別の配列を返せば、その中身になる。途中で失敗した処理が書き換えた分は元に戻らない。
 - 一度も開始しなかったジョブの `lend` は、そのまま戻る。
 - 結果の配列は `owner` のバッファーになる。全体で256 MiBか4,096個を超えると、ジョブが `LIMIT` で失敗する。
+- `onPost` が Promise を返すと、それが済むまで未確認として数える。
 - `onPost`・`onEmit` の配列は参照にせず、受け手のものになる。残すなら `buffers.adopt` する。
 - `buffers.read` は配列そのものを返す。その場で読むだけにし、変更や保持をしない。
 
@@ -127,20 +185,20 @@ queued → running → done
 | 段階 | 内容 |
 |---|---|
 | 1（済） | 登録口、Worker の使い回し、専用 port、配列の参照、Wasm の補助関数、組み込みの2つの処理 |
-| 2 | 作品のブロック。[turbowarp-events](https://github.com/kubohiroya/turbowarp-events) へ `progress` は `tryEmit`、`emit` と完了は `send` でつなぎ、配列は参照で渡す。`call` は Named Functions へつなぐ |
+| 2（済） | 作品のブロック。通知は Events、関数と配列はスコープ変数、`call` は Named Functions |
 | 3 | compute の数値バッファーとの受け渡しと、Worker の管理の共通化 |
 | 4 | Worker に置いたままの配列。`BufferInfo.location` はそのための項目 |
-
-完了はジョブの状態と `done` を正本とする。Events は満杯だと断るので、通知だけに頼らない。
 
 ## 試験
 
 - `tests/tasks-*.test.ts`：所有権、取消、期限、順序、失敗。同じスレッドの中で本物の `MessagePort` を使い、転送も実際に起こす。
 - `tests/tasks-browser.mjs`（`pnpm run test:browser`、CI でも実行）：ヘッドレス Chromium の本物の Worker。メインとの全画素一致、同期ループ中の進捗、強制終了、終わった後に Worker が残らないこと、Worker を禁じたページ。
+- `tests/tasks-blocks.test.ts`：ブロックの振る舞い。接続先は代役。
+- `tests/blocks-browser.mjs`（`pnpm run test:browser`）：Plus Editor と同じ固定版の VM と描画に、本物の Events・Named Values・Named Functions をつなぐ。コンパイラの有無の両方で、サンプルの画素、スコープからの受け渡し、停止、保存と再読み込みを確かめる。公開前の拡張で試すには、`turbowarp-events` などを並べたディレクトリを `PROVIDERS_DIR` に指定する。
 
 ## 切り戻し
 
-既存のブロックは新しいコードを通らない。`src/extension.ts` の `installWorkerTasks` の1行を外せば、口もなくなる。
+マンデルブロのブロックは新しいコードを通らない。新しいブロックだけをやめるなら `ParallelExtension` の `extends TaskBlocks` と定義を、口もやめるなら `installWorkerTasks` の1行を外す。0.5.0 のブロックを使った作品は、0.4.0 では開けない。
 
 ## 出典
 

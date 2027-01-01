@@ -35,4 +35,22 @@
 <h2 id="eventJob">event job ID</h2><p>Job for this event thread.</p>
 <h2 id="inspect">inspect job [ID] in stage</h2><p>Review task timing and row ownership. Scroll through completions without repeating work.</p>
 <h2 id="panel">inspect job [ID] in editor</h2><p>Review task timing and row ownership. Scroll through completions without repeating work.</p>
+<h2 id="startTask">start task [TASK] with [DATA] notify [EVENT]</h2><p>Runs a registered task in a Worker and goes on at once. The settings are JSON. Progress, partial results and the end arrive as notices, by an event of Named Values that the extension Events receives. Arrays and functions that the task declares come from the scopes around the block, by name.</p>
+<h2 id="promiseTask">start task [TASK] with [DATA]</h2><p>Starts a task and returns a reference for the block "await" of Named Functions. It gives the task, its data and its arrays, or the error.</p>
+<h2 id="passArray">[MODE] array [ARRAY]</h2><p>Put this into a scope variable to give an array to a task without a copy. A lent array comes back when the task ends. An array that is handed over cannot be used any more. Without this block the task gets a copy.</p>
+<h2 id="lastTask">last started task</h2><p>The task that this script started last. Empty if the start failed.</p>
+<h2 id="taskInfo">[INFO] of task [TASK]</h2><p>The state is queued, running, done, failed or cancelled.</p>
+<h2 id="taskArray">array [NAME] in result of task [TASK]</h2><p>An array of a task that is done. It stays until it is deleted or the project stops.</p>
+<h2 id="waitTask">wait until task [TASK] ends</h2><p>Goes on when the task is done, failed or cancelled.</p>
+<h2 id="cancelTask">cancel task [TASK]</h2><p>Does nothing for a task that has ended.</p>
+<h2 id="notice">[INFO] of notice</h2><p>For a script below "when event arrives" of Events. The kind is progress, done, failed, cancelled, or a name that the task chose, such as band.</p>
+<h2 id="noticeData">data [NAME] of notice</h2><p>One item of the data. Without a name, all data as JSON.</p>
+<h2 id="noticeArray">array [NAME] of notice</h2><p>The array of a partial result is deleted when all receiving scripts have ended. Copy it to keep it.</p>
+<h2 id="makeArray">array of [NUMBERS] as [TYPE]</h2><p>Makes an array from a JSON list and returns a reference to it.</p>
+<h2 id="arrayItem">number [INDEX] (from 0) of array [ARRAY]</h2><p>Empty if the array is lent or there is no such number. The error says why.</p>
+<h2 id="arrayLength">length of array [ARRAY]</h2><p>How many numbers the array has.</p>
+<h2 id="copyArray">copy of array [ARRAY]</h2><p>A new array with the same numbers.</p>
+<h2 id="deleteArray">delete array [ARRAY]</h2><p>Frees the memory. All arrays together can take 256 MiB.</p>
+<h2 id="showArray">show array [ARRAY] as image with width [WIDTH] from row [TOP]</h2><p>Draws RGBA rows behind the sprites, as wide as the stage. Row 0 is the top. Stop removes the image.</p>
+<h2 id="lastTaskError">last task error</h2><p>Why the last block of a task or an array failed in this script. It starts with a code such as LENT. Empty after a success.</p>
 </body></html>

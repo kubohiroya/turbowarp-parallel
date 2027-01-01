@@ -12,7 +12,7 @@ export type {
 export {WORKER_TASKS_PORT} from './tasks/port.js';
 export type {WorkerTasksPort} from './tasks/port.js';
 export type {
-  BufferInput, PassMode, TaskHandle, TaskHooks, TaskOutcome, TaskRequest, TaskState, TaskStats, WorkerModule
+  BufferInput, PassMode, TaskHandle, TaskHooks, TaskOutcome, TaskRequest, TaskState, TaskStats, TaskUses, WorkerModule
 } from './tasks/runner.js';
 export type {BufferInfo, BufferRef, BufferState, BufferTable} from './tasks/buffers.js';
 export type {TaskArray, TaskArrays, TaskError, TaskErrorCode} from './tasks/protocol.js';

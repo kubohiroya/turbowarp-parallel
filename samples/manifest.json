@@ -12,6 +12,17 @@
       "expected": {
         "match": "yes"
       }
+    },
+    {
+      "name": "draw-and-blur",
+      "title": "Draw while computing, then blur",
+      "extensions": {
+        "kubohiroyanamedvalues": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-named-values@0.10.0/dist/turbowarp-named-values.js",
+        "kubohiroyaevents": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-events@0.0.1/dist/turbowarp-events.js"
+      },
+      "expected": {
+        "status": "done"
+      }
     }
   ]
 }

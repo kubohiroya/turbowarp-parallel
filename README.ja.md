@@ -23,6 +23,12 @@ Workerを使えない場合は error を読み、main または yield を明示�
 
 [全15単元](https://kubohiroya.github.io/turbowarp-plus-guides-parallel/talk-lessons/)で手順を確認できます。submit の MODE に wasm-main、wasm-static、wasm-dynamic、gpu を指定し、inspect または panel で実行の記録を表示します。[WebGPUの精度と制約](docs/webgpu.ja.md)
 
+## 処理を Worker で動かすブロック
+
+拡張が登録した処理を Worker で動かし、進みや途中結果をイベントで受け取れます。配列や関数は、`スコープ` ブロックの変数で渡します。
+
+[draw-and-blur.sb3](samples/draw-and-blur.sb3) は、マンデルブロ集合を計算しながら描き、終わった画像をぼかします。[Named Values](https://github.com/kubohiroya/turbowarp-named-values) 0.10.0 以降と [Events](https://github.com/kubohiroya/turbowarp-events) を使います。[使い方](docs/worker-tasks.ja.md#作品のブロック)
+
 ## 拡張から使う
 
 ほかの拡張は、自分の JS や Wasm の処理を登録し、Worker で動かせます。進捗や途中結果のコールバックと、配列のコピーなしの受け渡しにも対応します。[設計と使い方](docs/worker-tasks.ja.md)

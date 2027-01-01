@@ -1,11 +1,20 @@
 import { BufferTable, type BufferRef } from './buffers.js';
 import { TaskError, type TaskArrays } from './protocol.js';
+/** Names that a task takes from the blocks of a project. */
+export interface TaskUses {
+    /** Arrays that it needs in `input.arrays`. */
+    buffers?: readonly string[];
+    /** Functions that it can ask for with `context.call`. */
+    functions?: readonly string[];
+}
 export interface WorkerModule {
     /** Tasks are called `id/method`. */
     id: string;
     /** A classic script without imports that calls `exposeTasks`. */
     source: string;
     methods: readonly string[];
+    /** For the blocks, by method. They give a task the scope variables with these names, and nothing else. */
+    uses?: Readonly<Record<string, TaskUses>>;
 }
 /**
  * `copy` leaves the buffer as it is. `move` uses it up. `lend` takes it away until the task has ended;
@@ -29,7 +38,8 @@ export interface TaskRequest {
 /** None of them is called after the task has ended or was cancelled. The arrays belong to the receiver. */
 export interface TaskHooks {
     onProgress?(done: number, total: number): void;
-    onPost?(name: string, data: unknown, arrays: TaskArrays): void;
+    /** A post counts as on its way until this has settled. The task does not wait for it. */
+    onPost?(name: string, data: unknown, arrays: TaskArrays): unknown;
     /** The task goes on when this has settled. */
     onEmit?(name: string, data: unknown, arrays: TaskArrays): void | Promise<void>;
     /** The answer has to be something that can be cloned. */
@@ -87,8 +97,12 @@ export declare class TaskRunner {
     constructor(options: TaskRunnerOptions);
     get liveWorkers(): number;
     /** Registering the same module again changes nothing. Returns a function that removes it. */
-    register({ id, source, methods }: WorkerModule): () => void;
+    register({ id, source, methods, uses }: WorkerModule): () => void;
     has(task: string): boolean;
+    /** The names of all tasks. */
+    list(): string[];
+    /** What a task declares. Undefined if there is no such task. */
+    uses(task: string): TaskUses | undefined;
     /** Throws without touching any buffer if the task cannot be queued. */
     submit(request: TaskRequest, hooks?: TaskHooks): TaskHandle;
     /** Ends the tasks of a sprite or clone that is no longer there and releases its buffers. */

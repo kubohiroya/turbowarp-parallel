@@ -40,11 +40,45 @@
       ]
     },
     {
+      "opcode": "arrayItem",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "ARRAY",
+          "type": "STRING"
+        },
+        {
+          "id": "INDEX",
+          "type": "NUMBER"
+        }
+      ]
+    },
+    {
+      "opcode": "arrayLength",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "ARRAY",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
       "opcode": "available",
       "blockType": "REPORTER",
       "arguments": [
         {
           "id": "NAME",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "cancelTask",
+      "blockType": "COMMAND",
+      "arguments": [
+        {
+          "id": "TASK",
           "type": "STRING"
         }
       ]
@@ -69,9 +103,29 @@
       ]
     },
     {
+      "opcode": "copyArray",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "ARRAY",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
       "opcode": "cores",
       "blockType": "REPORTER",
       "arguments": []
+    },
+    {
+      "opcode": "deleteArray",
+      "blockType": "COMMAND",
+      "arguments": [
+        {
+          "id": "ARRAY",
+          "type": "STRING"
+        }
+      ]
     },
     {
       "opcode": "eventJob",
@@ -104,6 +158,31 @@
       "arguments": []
     },
     {
+      "opcode": "lastTask",
+      "blockType": "REPORTER",
+      "arguments": []
+    },
+    {
+      "opcode": "lastTaskError",
+      "blockType": "REPORTER",
+      "arguments": []
+    },
+    {
+      "opcode": "makeArray",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "NUMBERS",
+          "type": "STRING"
+        },
+        {
+          "id": "TYPE",
+          "type": "STRING",
+          "menu": "arrayTypes"
+        }
+      ]
+    },
+    {
       "opcode": "metric",
       "blockType": "REPORTER",
       "arguments": [
@@ -118,12 +197,58 @@
       ]
     },
     {
+      "opcode": "notice",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "INFO",
+          "type": "STRING",
+          "menu": "noticeInfo"
+        }
+      ]
+    },
+    {
+      "opcode": "noticeArray",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "NAME",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "noticeData",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "NAME",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
       "opcode": "panel",
       "blockType": "COMMAND",
       "arguments": [
         {
           "id": "ID",
           "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "passArray",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "ARRAY",
+          "type": "STRING"
+        },
+        {
+          "id": "MODE",
+          "type": "STRING",
+          "menu": "passModes"
         }
       ]
     },
@@ -146,12 +271,65 @@
       ]
     },
     {
+      "opcode": "promiseTask",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "DATA",
+          "type": "STRING"
+        },
+        {
+          "id": "TASK",
+          "type": "STRING",
+          "menu": "tasks"
+        }
+      ]
+    },
+    {
       "opcode": "show",
       "blockType": "COMMAND",
       "arguments": [
         {
           "id": "ID",
           "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "showArray",
+      "blockType": "COMMAND",
+      "arguments": [
+        {
+          "id": "ARRAY",
+          "type": "STRING"
+        },
+        {
+          "id": "TOP",
+          "type": "NUMBER"
+        },
+        {
+          "id": "WIDTH",
+          "type": "NUMBER"
+        }
+      ]
+    },
+    {
+      "opcode": "startTask",
+      "blockType": "COMMAND",
+      "arguments": [
+        {
+          "id": "DATA",
+          "type": "STRING"
+        },
+        {
+          "id": "EVENT",
+          "type": "STRING",
+          "menu": "taskEvents"
+        },
+        {
+          "id": "TASK",
+          "type": "STRING",
+          "menu": "tasks"
         }
       ]
     },
@@ -212,6 +390,35 @@
       ]
     },
     {
+      "opcode": "taskArray",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "NAME",
+          "type": "STRING"
+        },
+        {
+          "id": "TASK",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
+      "opcode": "taskInfo",
+      "blockType": "REPORTER",
+      "arguments": [
+        {
+          "id": "INFO",
+          "type": "STRING",
+          "menu": "taskInfo"
+        },
+        {
+          "id": "TASK",
+          "type": "STRING"
+        }
+      ]
+    },
+    {
       "opcode": "waitAll",
       "blockType": "COMMAND",
       "arguments": []
@@ -225,7 +432,42 @@
           "type": "STRING"
         }
       ]
+    },
+    {
+      "opcode": "waitTask",
+      "blockType": "COMMAND",
+      "arguments": [
+        {
+          "id": "TASK",
+          "type": "STRING"
+        }
+      ]
     }
   ],
-  "menus": []
+  "menus": [
+    {
+      "id": "arrayTypes",
+      "acceptReporters": true
+    },
+    {
+      "id": "noticeInfo",
+      "acceptReporters": false
+    },
+    {
+      "id": "passModes",
+      "acceptReporters": false
+    },
+    {
+      "id": "taskEvents",
+      "acceptReporters": true
+    },
+    {
+      "id": "taskInfo",
+      "acceptReporters": false
+    },
+    {
+      "id": "tasks",
+      "acceptReporters": true
+    }
+  ]
 }

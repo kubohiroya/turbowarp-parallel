@@ -13,18 +13,16 @@ export function installWorkerTasks(runtime, runner = new TaskRunner({ createWork
         version: 1,
         register: (module) => runner.register(module),
         has: (task) => runner.has(task),
+        list: () => runner.list(),
+        uses: (task) => runner.uses(task),
         submit: (request, hooks) => runner.submit(request, hooks),
         buffers: runner.buffers
     });
     Object.defineProperty(runtime, WORKER_TASKS_PORT, { value: port, configurable: true });
-    for (const event of ['PROJECT_STOP_ALL', 'PROJECT_LOADED'])
+    // The VM also says RUNTIME_DISPOSED before it loads another project, and then goes on with the same extensions. So the port stays.
+    for (const event of ['PROJECT_STOP_ALL', 'PROJECT_LOADED', 'RUNTIME_DISPOSED'])
         runtime.on?.(event, () => runner.reset());
     runtime.on?.('targetWasRemoved', (target) => { if (target)
         runner.releaseOwner(target.id); });
-    runtime.on?.('RUNTIME_DISPOSED', () => {
-        runner.reset('The runtime was disposed.');
-        if (Reflect.get(runtime, WORKER_TASKS_PORT) === port)
-            Reflect.deleteProperty(runtime, WORKER_TASKS_PORT);
-    });
     return port;
 }

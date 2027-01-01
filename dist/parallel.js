@@ -577,8 +577,370 @@ var block_definitions_default = {
 					"defaultValue": 20
 				}
 			}
+		},
+		{
+			"opcode": "startTask",
+			"blockType": "COMMAND",
+			"text": "start task [TASK] with [DATA] notify [EVENT]",
+			"ja": "処理を開始 [TASK] 設定 [DATA] 通知先 [EVENT]",
+			"description": "Runs a registered task in a Worker and goes on at once. The settings are JSON. Progress, partial results and the end arrive as notices, by an event of Named Values that the extension Events receives. Arrays and functions that the task declares come from the scopes around the block, by name.",
+			"arguments": {
+				"TASK": {
+					"type": "STRING",
+					"defaultValue": "parallel/mandelbrot",
+					"menu": "tasks"
+				},
+				"DATA": {
+					"type": "STRING",
+					"defaultValue": "{\"params\":{\"width\":320,\"height\":240,\"iterations\":256}}"
+				},
+				"EVENT": {
+					"type": "STRING",
+					"defaultValue": "",
+					"menu": "taskEvents"
+				}
+			}
+		},
+		{
+			"opcode": "promiseTask",
+			"blockType": "REPORTER",
+			"text": "start task [TASK] with [DATA]",
+			"ja": "処理を開始 [TASK] 設定 [DATA]",
+			"description": "Starts a task and returns a reference for the block \"await\" of Named Functions. It gives the task, its data and its arrays, or the error.",
+			"arguments": {
+				"TASK": {
+					"type": "STRING",
+					"defaultValue": "parallel/mandelbrot",
+					"menu": "tasks"
+				},
+				"DATA": {
+					"type": "STRING",
+					"defaultValue": "{\"params\":{\"width\":320,\"height\":240,\"iterations\":256}}"
+				}
+			}
+		},
+		{
+			"opcode": "passArray",
+			"blockType": "REPORTER",
+			"text": "[MODE] array [ARRAY]",
+			"ja": "配列データ [ARRAY] を [MODE]",
+			"description": "Put this into a scope variable to give an array to a task without a copy. A lent array comes back when the task ends. An array that is handed over cannot be used any more. Without this block the task gets a copy.",
+			"arguments": {
+				"ARRAY": {
+					"type": "STRING",
+					"defaultValue": ""
+				},
+				"MODE": {
+					"type": "STRING",
+					"defaultValue": "lend",
+					"menu": "passModes"
+				}
+			}
+		},
+		{
+			"opcode": "lastTask",
+			"blockType": "REPORTER",
+			"text": "last started task",
+			"ja": "最後に開始した処理",
+			"description": "The task that this script started last. Empty if the start failed.",
+			"arguments": {}
+		},
+		{
+			"opcode": "taskInfo",
+			"blockType": "REPORTER",
+			"text": "[INFO] of task [TASK]",
+			"ja": "処理 [TASK] の [INFO]",
+			"description": "The state is queued, running, done, failed or cancelled.",
+			"arguments": {
+				"TASK": {
+					"type": "STRING",
+					"defaultValue": ""
+				},
+				"INFO": {
+					"type": "STRING",
+					"defaultValue": "state",
+					"menu": "taskInfo"
+				}
+			}
+		},
+		{
+			"opcode": "taskArray",
+			"blockType": "REPORTER",
+			"text": "array [NAME] in result of task [TASK]",
+			"ja": "処理 [TASK] の結果の配列 [NAME]",
+			"description": "An array of a task that is done. It stays until it is deleted or the project stops.",
+			"arguments": {
+				"TASK": {
+					"type": "STRING",
+					"defaultValue": ""
+				},
+				"NAME": {
+					"type": "STRING",
+					"defaultValue": "rgba"
+				}
+			}
+		},
+		{
+			"opcode": "waitTask",
+			"blockType": "COMMAND",
+			"text": "wait until task [TASK] ends",
+			"ja": "処理 [TASK] が終わるまで待つ",
+			"description": "Goes on when the task is done, failed or cancelled.",
+			"arguments": { "TASK": {
+				"type": "STRING",
+				"defaultValue": ""
+			} }
+		},
+		{
+			"opcode": "cancelTask",
+			"blockType": "COMMAND",
+			"text": "cancel task [TASK]",
+			"ja": "処理 [TASK] を取り消す",
+			"description": "Does nothing for a task that has ended.",
+			"arguments": { "TASK": {
+				"type": "STRING",
+				"defaultValue": ""
+			} }
+		},
+		{
+			"opcode": "notice",
+			"blockType": "REPORTER",
+			"text": "[INFO] of notice",
+			"ja": "通知の [INFO]",
+			"description": "For a script below \"when event arrives\" of Events. The kind is progress, done, failed, cancelled, or a name that the task chose, such as band.",
+			"arguments": { "INFO": {
+				"type": "STRING",
+				"defaultValue": "kind",
+				"menu": "noticeInfo"
+			} }
+		},
+		{
+			"opcode": "noticeData",
+			"blockType": "REPORTER",
+			"text": "data [NAME] of notice",
+			"ja": "通知のデータ [NAME]",
+			"description": "One item of the data. Without a name, all data as JSON.",
+			"arguments": { "NAME": {
+				"type": "STRING",
+				"defaultValue": "start"
+			} }
+		},
+		{
+			"opcode": "noticeArray",
+			"blockType": "REPORTER",
+			"text": "array [NAME] of notice",
+			"ja": "通知の配列 [NAME]",
+			"description": "The array of a partial result is deleted when all receiving scripts have ended. Copy it to keep it.",
+			"arguments": { "NAME": {
+				"type": "STRING",
+				"defaultValue": "rgba"
+			} }
+		},
+		{
+			"opcode": "makeArray",
+			"blockType": "REPORTER",
+			"text": "array of [NUMBERS] as [TYPE]",
+			"ja": "[NUMBERS] から [TYPE] の配列データを作る",
+			"description": "Makes an array from a JSON list and returns a reference to it.",
+			"arguments": {
+				"NUMBERS": {
+					"type": "STRING",
+					"defaultValue": "[1,2,3]"
+				},
+				"TYPE": {
+					"type": "STRING",
+					"defaultValue": "f64",
+					"menu": "arrayTypes"
+				}
+			}
+		},
+		{
+			"opcode": "arrayItem",
+			"blockType": "REPORTER",
+			"text": "number [INDEX] (from 0) of array [ARRAY]",
+			"ja": "配列データ [ARRAY] の [INDEX] 番（0から）",
+			"description": "Empty if the array is lent or there is no such number. The error says why.",
+			"arguments": {
+				"ARRAY": {
+					"type": "STRING",
+					"defaultValue": ""
+				},
+				"INDEX": {
+					"type": "NUMBER",
+					"defaultValue": 0
+				}
+			}
+		},
+		{
+			"opcode": "arrayLength",
+			"blockType": "REPORTER",
+			"text": "length of array [ARRAY]",
+			"ja": "配列データ [ARRAY] の長さ",
+			"description": "How many numbers the array has.",
+			"arguments": { "ARRAY": {
+				"type": "STRING",
+				"defaultValue": ""
+			} }
+		},
+		{
+			"opcode": "copyArray",
+			"blockType": "REPORTER",
+			"text": "copy of array [ARRAY]",
+			"ja": "配列データ [ARRAY] を写す",
+			"description": "A new array with the same numbers.",
+			"arguments": { "ARRAY": {
+				"type": "STRING",
+				"defaultValue": ""
+			} }
+		},
+		{
+			"opcode": "deleteArray",
+			"blockType": "COMMAND",
+			"text": "delete array [ARRAY]",
+			"ja": "配列データ [ARRAY] を消す",
+			"description": "Frees the memory. All arrays together can take 256 MiB.",
+			"arguments": { "ARRAY": {
+				"type": "STRING",
+				"defaultValue": ""
+			} }
+		},
+		{
+			"opcode": "showArray",
+			"blockType": "COMMAND",
+			"text": "show array [ARRAY] as image with width [WIDTH] from row [TOP]",
+			"ja": "配列データ [ARRAY] を幅 [WIDTH] の画像として 上から [TOP] 行目に表示",
+			"description": "Draws RGBA rows behind the sprites, as wide as the stage. Row 0 is the top. Stop removes the image.",
+			"arguments": {
+				"ARRAY": {
+					"type": "STRING",
+					"defaultValue": ""
+				},
+				"WIDTH": {
+					"type": "NUMBER",
+					"defaultValue": 320
+				},
+				"TOP": {
+					"type": "NUMBER",
+					"defaultValue": 0
+				}
+			}
+		},
+		{
+			"opcode": "lastTaskError",
+			"blockType": "REPORTER",
+			"text": "last task error",
+			"ja": "処理の最後のエラー",
+			"description": "Why the last block of a task or an array failed in this script. It starts with a code such as LENT. Empty after a success.",
+			"arguments": {}
 		}
-	]
+	],
+	menus: {
+		"tasks": {
+			"acceptReporters": true,
+			"items": "taskMenu"
+		},
+		"taskEvents": {
+			"acceptReporters": true,
+			"items": "taskEventMenu"
+		},
+		"passModes": {
+			"acceptReporters": false,
+			"items": [{
+				"text": "lend",
+				"value": "lend"
+			}, {
+				"text": "hand over",
+				"value": "move"
+			}]
+		},
+		"taskInfo": {
+			"acceptReporters": false,
+			"items": [
+				{
+					"text": "state",
+					"value": "state"
+				},
+				{
+					"text": "progress (%)",
+					"value": "progress"
+				},
+				{
+					"text": "time (ms)",
+					"value": "time"
+				},
+				{
+					"text": "result",
+					"value": "result"
+				},
+				{
+					"text": "error",
+					"value": "error"
+				}
+			]
+		},
+		"noticeInfo": {
+			"acceptReporters": false,
+			"items": [
+				{
+					"text": "kind",
+					"value": "kind"
+				},
+				{
+					"text": "task",
+					"value": "task"
+				},
+				{
+					"text": "progress (%)",
+					"value": "progress"
+				},
+				{
+					"text": "error",
+					"value": "error"
+				}
+			]
+		},
+		"arrayTypes": {
+			"acceptReporters": true,
+			"items": [
+				{
+					"text": "f64 number",
+					"value": "f64"
+				},
+				{
+					"text": "f32",
+					"value": "f32"
+				},
+				{
+					"text": "i32",
+					"value": "i32"
+				},
+				{
+					"text": "u32",
+					"value": "u32"
+				},
+				{
+					"text": "i16",
+					"value": "i16"
+				},
+				{
+					"text": "u16",
+					"value": "u16"
+				},
+				{
+					"text": "i8",
+					"value": "i8"
+				},
+				{
+					"text": "u8",
+					"value": "u8"
+				},
+				{
+					"text": "u8 color 0–255",
+					"value": "color"
+				}
+			]
+		}
+	}
 };
 // node_modules/.pnpm/comlink@4.4.2/node_modules/comlink/dist/esm/comlink.mjs
 /**
@@ -1968,8 +2330,9 @@ function observe(host, job, comparison, stage) {
 // src/tasks/builtin.ts
 var builtinModule = {
 	id: "parallel",
-	source: "\"use strict\";(()=>{var H=Symbol(\"Comlink.proxy\"),ie=Symbol(\"Comlink.endpoint\"),ue=Symbol(\"Comlink.releaseProxy\"),U=Symbol(\"Comlink.finalizer\"),v=Symbol(\"Comlink.thrown\"),D=e=>typeof e==\"object\"&&e!==null||typeof e==\"function\",ce={canHandle:e=>D(e)&&e[H],serialize(e){let{port1:r,port2:t}=new MessageChannel;return R(e,r),[t,[t]]},deserialize(e){return e.start(),W(e)}},me={canHandle:e=>D(e)&&v in e,serialize({value:e}){let r;return e instanceof Error?r={isError:!0,value:{message:e.message,name:e.name,stack:e.stack}}:r={isError:!1,value:e},[r,[]]},deserialize(e){throw e.isError?Object.assign(new Error(e.value.message),e.value):e.value}},V=new Map([[\"proxy\",ce],[\"throw\",me]]);function fe(e,r){for(let t of e)if(r===t||t===\"*\"||t instanceof RegExp&&t.test(r))return!0;return!1}function R(e,r=globalThis,t=[\"*\"]){r.addEventListener(\"message\",function a(s){if(!s||!s.data)return;if(!fe(t,s.origin)){console.warn(`Invalid origin '${s.origin}' for comlink proxy`);return}let{id:n,type:i,path:u}=Object.assign({path:[]},s.data),c=(s.data.argumentList||[]).map(w),o;try{let m=u.slice(0,-1).reduce((l,y)=>l[y],e),f=u.reduce((l,y)=>l[y],e);switch(i){case\"GET\":o=f;break;case\"SET\":m[u.slice(-1)[0]]=w(s.data.value),o=!0;break;case\"APPLY\":o=f.apply(m,c);break;case\"CONSTRUCT\":{let l=new f(...c);o=pe(l)}break;case\"ENDPOINT\":{let{port1:l,port2:y}=new MessageChannel;R(e,y),o=L(l,[l])}break;case\"RELEASE\":o=void 0;break;default:return}}catch(m){o={value:m,[v]:0}}Promise.resolve(o).catch(m=>({value:m,[v]:0})).then(m=>{let[f,l]=O(m);r.postMessage(Object.assign(Object.assign({},f),{id:n}),l),i===\"RELEASE\"&&(r.removeEventListener(\"message\",a),z(r),U in e&&typeof e[U]==\"function\"&&e[U]())}).catch(m=>{let[f,l]=O({value:new TypeError(\"Unserializable return value\"),[v]:0});r.postMessage(Object.assign(Object.assign({},f),{id:n}),l)})}),r.start&&r.start()}function le(e){return e.constructor.name===\"MessagePort\"}function z(e){le(e)&&e.close()}function W(e,r){let t=new Map;return e.addEventListener(\"message\",function(s){let{data:n}=s;if(!n||!n.id)return;let i=t.get(n.id);if(i)try{i(n)}finally{t.delete(n.id)}}),S(e,t,[],r)}function E(e){if(e)throw new Error(\"Proxy has been released and is not useable\")}function F(e){return A(e,new Map,{type:\"RELEASE\"}).then(()=>{z(e)})}var P=new WeakMap,M=\"FinalizationRegistry\"in globalThis&&new FinalizationRegistry(e=>{let r=(P.get(e)||0)-1;P.set(e,r),r===0&&F(e)});function ye(e,r){let t=(P.get(r)||0)+1;P.set(r,t),M&&M.register(e,r,e)}function de(e){M&&M.unregister(e)}function S(e,r,t=[],a=function(){}){let s=!1,n=new Proxy(a,{get(i,u){if(E(s),u===ue)return()=>{de(n),F(e),r.clear(),s=!0};if(u===\"then\"){if(t.length===0)return{then:()=>n};let c=A(e,r,{type:\"GET\",path:t.map(o=>o.toString())}).then(w);return c.then.bind(c)}return S(e,r,[...t,u])},set(i,u,c){E(s);let[o,m]=O(c);return A(e,r,{type:\"SET\",path:[...t,u].map(f=>f.toString()),value:o},m).then(w)},apply(i,u,c){E(s);let o=t[t.length-1];if(o===ie)return A(e,r,{type:\"ENDPOINT\"}).then(w);if(o===\"bind\")return S(e,r,t.slice(0,-1));let[m,f]=_(c);return A(e,r,{type:\"APPLY\",path:t.map(l=>l.toString()),argumentList:m},f).then(w)},construct(i,u){E(s);let[c,o]=_(u);return A(e,r,{type:\"CONSTRUCT\",path:t.map(m=>m.toString()),argumentList:c},o).then(w)}});return ye(n,e),n}function be(e){return Array.prototype.concat.apply([],e)}function _(e){let r=e.map(O);return[r.map(t=>t[0]),be(r.map(t=>t[1]))]}var X=new WeakMap;function L(e,r){return X.set(e,r),e}function pe(e){return Object.assign(e,{[H]:!0})}function O(e){for(let[r,t]of V)if(t.canHandle(e)){let[a,s]=t.serialize(e);return[{type:\"HANDLER\",name:r,value:a},s]}return[{type:\"RAW\",value:e},X.get(e)||[]]}function w(e){switch(e.type){case\"HANDLER\":return V.get(e.name).deserialize(e.value);case\"RAW\":return e.value}}function A(e,r,t,a){return new Promise(s=>{let n=ge();r.set(n,s),e.start&&e.start(),e.postMessage(Object.assign({id:n},t),a)})}function ge(){return new Array(4).fill(0).map(()=>Math.floor(Math.random()*Number.MAX_SAFE_INTEGER).toString(16)).join(\"-\")}var k=class extends Error{constructor(t,a){super(a);this.code=t;this.name=\"TaskError\"}};function T(e={}){let r=new Set,t=0,a=Object.entries(e).map(([s,n])=>{if(!we(n))throw new k(\"INVALID_INPUT\",`${s} is not a typed array.`);let i=he(n)&&!r.has(n.buffer)?n:n.slice();return r.add(i.buffer),t+=i.byteLength,[s,i]});return{arrays:Object.fromEntries(a),transfers:[...r],bytes:t}}function we(e){return ArrayBuffer.isView(e)&&!(e instanceof DataView)}function he({buffer:e,byteLength:r}){return e instanceof ArrayBuffer&&e.byteLength===r}var Y=e=>e instanceof Error?e.message:String(e);var Ae=50,ke=1024,Te=64*1024*1024;async function N(e,{method:r,data:t,arrays:a,lent:s},n,i,u=T){let c=s.map(f=>({name:f,array:a[f],bytes:a[f].byteLength})),o=()=>Object.fromEntries(c.filter(({array:f,bytes:l})=>f.byteLength===l).map(({name:f,array:l})=>[f,l])),m=xe(n,i,u);try{let f=Object.hasOwn(e,r)?e[r]:void 0;if(!f)throw new Error(`There is no task ${r}.`);i.throwIfAborted();let l=await f({data:t,arrays:a},m.context)??{};return await m.finish(),{ok:!0,data:l.data,arrays:{...o(),...l.arrays}}}catch(f){return{ok:!1,message:Y(f),arrays:o()}}}function xe(e,r,t){let a=new Set,s,n=0,i=0,u=-1/0,c;function o(y){let d=new Promise(b=>b(y())),p=d.then(()=>{},()=>{}).then(()=>{a.delete(p)});return a.add(p),d}let m=(y,d)=>{o(y).catch(p=>{s??(s={error:p})}).then(d)},f=(y,d)=>{c=void 0,u=performance.now(),m(()=>e.progress(y,d))};return{context:{signal:r,progress(y,d){performance.now()-u>=Ae?f(y,d):c=[y,d]},post(y,d,p){let b=t(p);if(n>=ke||n>0&&i+b.bytes>Te)throw new k(\"LIMIT\",\"Too much was posted at once. Use emit, which waits.\");n++,i+=b.bytes,m(()=>e.post(y,d,b.arrays),()=>{n--,i-=b.bytes})},async emit(y,d,p){r.throwIfAborted(),await B(o(()=>e.emit(y,d,t(p).arrays)),r)},async call(y,d,p){return r.throwIfAborted(),B(o(()=>e.call(y,d,t(p).arrays)),r)}},async finish(){for(c&&f(...c);a.size;)await B(Promise.all(a),r);if(s)throw s.error}}}async function B(e,r){let t,a=new Promise((s,n)=>{t=()=>n(r.reason)});r.addEventListener(\"abort\",t,{once:!0}),r.aborted&&t();try{return await Promise.race([e,a])}finally{r.removeEventListener(\"abort\",t)}}var $=e=>e,Ee=e=>{let r=T(e);return L(r.arrays,r.transfers),r};function G(e,r){let t=new Map;R({async run(s,n){if(s.protocol!==1)throw new Error(`This Worker module speaks protocol ${1}, not ${s.protocol}.`);let i=new AbortController;t.set(s.job,i);try{let u=await N(e,s,W(n),i.signal,Ee),{arrays:c,transfers:o}=T(u.arrays);return L({...u,arrays:c},o)}finally{t.delete(s.job),n.close()}},cancel(s){t.get(s)?.abort(new DOMException(\"The task was cancelled.\",\"AbortError\"))}},r)}var ve=65536;function q(e,r){let t=Math.ceil((r-e.buffer.byteLength)/ve);t>0&&e.grow(t)}function Q(e,r,t,a){return new r(e.buffer,t,a).slice()}function g(e,r,t,a){if(!Number.isInteger(e)||e<r||e>t)throw new RangeError(`${a} must be an integer in [${r}, ${t}]`)}function x(e,r,t){g(e.width,1,1024,\"width\"),g(e.height,1,1024,\"height\"),g(e.iterations,1,4096,\"iterations\"),g(r,0,e.height-1,\"start\"),g(t,r+1,e.height,\"end\");let{minX:a=-2,maxX:s=1,minY:n=-1.2,maxY:i=1.2}=e;if(![a,s,n,i,s-a,i-n].every(Number.isFinite)||s<=a||i<=n)throw new RangeError(\"Invalid complex plane bounds\")}function Pe(e,r=0,t=e.height){x(e,r,t);let{width:a,height:s,iterations:n,minX:i=-2,maxX:u=1,minY:c=-1.2,maxY:o=1.2}=e,m=new Uint16Array(a*(t-r)),f=0;for(let l=r;l<t;l++){let y=c+(o-c)*l/s;for(let d=0;d<a;d++){let p=i+(u-i)*d/a,b=0,h=0,C=0;for(;C<n&&b*b+h*h<=4;){let oe=b*b-h*h+p;h=2*b*h+y,b=oe,C++}m[f++]=C}}return m}function Me(e,r){let t=new Uint8ClampedArray(4*e.length),a=0;for(let s of e){let n=s===r?0:s*12%256;t[a++]=n,t[a++]=n>>1,t[a++]=n>>2,t[a++]=255}return t}function J(e,r=0,t=e.height){return Me(Pe(e,r,t),e.iterations)}var Z=new Uint8Array([0,97,115,109,1,0,0,0,1,13,1,96,9,127,127,127,127,127,124,124,124,124,0,3,2,1,0,5,4,1,1,1,65,7,19,2,6,114,101,110,100,101,114,0,0,6,109,101,109,111,114,121,2,0,10,245,1,1,242,1,2,3,127,6,124,65,128,128,4,33,11,3,64,32,3,32,4,72,4,64,32,7,32,8,32,7,161,32,3,183,162,32,1,183,163,160,33,14,65,0,33,10,3,64,32,0,32,10,74,4,64,32,5,32,6,32,5,161,32,10,183,162,32,0,183,163,160,33,15,68,0,0,0,0,0,0,0,0,33,12,68,0,0,0,0,0,0,0,0,33,13,65,0,33,9,3,64,32,2,32,9,74,32,12,32,12,162,34,16,32,13,32,13,162,34,17,160,68,0,0,0,0,0,0,16,64,101,113,4,64,32,12,32,12,160,32,13,162,32,14,160,33,13,32,16,32,17,161,32,15,160,33,12,32,9,65,1,106,33,9,12,1,11,11,32,11,32,9,65,12,108,65,255,1,113,65,0,32,2,32,9,71,27,34,9,65,1,117,65,8,116,32,9,114,32,9,65,2,117,65,16,116,114,65,128,128,128,120,114,54,2,0,32,11,65,4,106,33,11,32,10,65,1,106,33,10,12,1,11,11,32,3,65,1,106,33,3,12,1,11,11,11]);var j=65536,I=class{clear(){this.instance=void 0}render(r,t=0,a=r.height){x(r,t,a);let s=4*r.width*(a-t),n=performance.now();try{this.instance??(this.instance=new WebAssembly.Instance(new WebAssembly.Module(Z)).exports);let o=this.instance.memory,m=Math.ceil((j+s-o.buffer.byteLength)/j);m>0&&o.grow(m)}catch(o){throw new Error(`WebAssembly unavailable: ${String(o)}`)}let i=performance.now();this.instance.render(r.width,r.height,r.iterations,t,a,r.minX??-2,r.maxX??1,r.minY??-1.2,r.maxY??1.2);let u=performance.now();return{rgba:new Uint8ClampedArray(this.instance.memory.buffer,j,s).slice(),started:i,finished:u,initMs:i-n,copyMs:performance.now()-u}}};var ee=new Uint8Array([0,97,115,109,1,0,0,0,1,12,2,96,1,127,0,96,3,127,127,127,1,127,2,16,1,3,101,110,118,8,112,114,111,103,114,101,115,115,0,0,3,2,1,1,5,5,1,1,1,129,16,7,20,2,7,97,118,101,114,97,103,101,0,1,6,109,101,109,111,114,121,2,0,10,231,1,1,228,1,1,9,127,65,128,128,4,33,4,32,0,65,2,116,34,10,32,1,108,34,3,65,128,128,4,106,34,0,65,128,128,4,32,3,252,10,0,0,65,1,33,7,3,64,32,2,32,7,78,4,64,65,1,33,9,3,64,32,9,32,1,65,1,107,72,4,64,32,9,65,1,106,32,10,108,65,4,107,33,5,32,9,32,10,108,65,4,106,33,8,3,64,32,5,32,8,75,4,64,65,0,33,6,32,4,32,8,106,34,3,32,10,107,33,11,3,64,32,11,32,3,32,10,106,77,4,64,32,6,32,11,45,0,4,32,11,65,4,107,45,0,0,32,11,45,0,0,106,106,106,33,6,32,10,32,11,106,33,11,12,1,11,11,32,0,32,8,106,32,6,65,9,110,58,0,0,32,8,65,1,106,33,8,12,1,11,11,32,9,65,1,106,33,9,12,1,11,11,32,4,33,3,32,0,33,4,32,3,33,0,32,7,16,0,32,7,65,1,106,33,7,12,1,11,11,32,4,11]);function re(e,r,t,a){if(g(r,1,4096,\"width\"),g(t,1,4096,\"height\"),g(a,0,1e4,\"times\"),!(e instanceof Uint8ClampedArray)||e.length!==r*t*4)throw new RangeError(\"pixels must be a Uint8ClampedArray with four numbers for each pixel\")}function te(e,r,t,a,s){let n=e,i=e.slice(),u=r*4;for(let c=1;c<=a;c++){for(let o=1;o<t-1;o++)for(let m=o*u+4;m<(o+1)*u-4;m++){let f=0;for(let l=m-u;l<=m+u;l+=u)f+=n[l-4]+n[l]+n[l+4];i[m]=Math.floor(f/9)}[n,i]=[i,n],s(c)}return n}var ne=65536,Oe,se,ae=$({async mandelbrot({data:e},r){let{params:t,start:a=0,end:s=t.height,rows:n=16,engine:i=\"js\"}=e;if(x(t,a,s),!Number.isInteger(n)||n<1)throw new RangeError(\"rows must be a whole number from 1\");for(let u=a;u<s;u+=n){r.signal.throwIfAborted();let c=Math.min(s,u+n),o=i===\"wasm\"?(Oe??(Oe=new I)).render(t,u,c).rgba:J(t,u,c);await r.emit(\"band\",{start:u,end:c},{rgba:o}),r.progress(c-a,s-a)}return{data:{start:a,end:s}}},average({data:e,arrays:{pixels:r}},t){let{width:a,height:s,times:n,engine:i=\"wasm\"}=e;re(r,a,s,n);let u=f=>t.progress(f,n);if(i===\"js\")return{arrays:{pixels:te(r,a,s,n,u)}};se??(se=new WebAssembly.Module(ee));let{memory:c,average:o}=new WebAssembly.Instance(se,{env:{progress:u}}).exports;q(c,ne+2*r.length),new Uint8Array(c.buffer).set(r,ne);let m=o(a,s,n);return{arrays:{pixels:Q(c,Uint8ClampedArray,m,r.length)}}}});G(ae);})();\n/*! Adapted from https://github.com/kubohiroya/benchmark-webworker-wasm-webgpu/blob/1e2c298d597e73099a5b82afee1a232abe367606/src/mandelbrot.ts\nbenchmark-webworker-wasm-webgpu is published under the MIT License (MIT).\n\n(c) 2025 Hiroya Kubo\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n*/\n/*! Adapted from https://github.com/kubohiroya/vite-react-comlink-worker-assemblyscript-webgpu-boilerplate/blob/1d24921/src/benchmark/js/applyAverageFilterDoubleBuffered.ts\nvite-react-comlink-worker-assemblyscript-webgpu-boilerplate is published under the MIT License (MIT).\n\n(c) 2024 Hiroya Kubo\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n*/\n/*! Bundled license information:\n\ncomlink/dist/esm/comlink.mjs:\n  (**\n   * @license\n   * Copyright 2019 Google LLC\n   * SPDX-License-Identifier: Apache-2.0\n   *)\n*/\n",
-	methods: ["mandelbrot", "average"]
+	source: "\"use strict\";(()=>{var H=Symbol(\"Comlink.proxy\"),ie=Symbol(\"Comlink.endpoint\"),ue=Symbol(\"Comlink.releaseProxy\"),U=Symbol(\"Comlink.finalizer\"),v=Symbol(\"Comlink.thrown\"),D=e=>typeof e==\"object\"&&e!==null||typeof e==\"function\",ce={canHandle:e=>D(e)&&e[H],serialize(e){let{port1:r,port2:t}=new MessageChannel;return R(e,r),[t,[t]]},deserialize(e){return e.start(),W(e)}},me={canHandle:e=>D(e)&&v in e,serialize({value:e}){let r;return e instanceof Error?r={isError:!0,value:{message:e.message,name:e.name,stack:e.stack}}:r={isError:!1,value:e},[r,[]]},deserialize(e){throw e.isError?Object.assign(new Error(e.value.message),e.value):e.value}},V=new Map([[\"proxy\",ce],[\"throw\",me]]);function fe(e,r){for(let t of e)if(r===t||t===\"*\"||t instanceof RegExp&&t.test(r))return!0;return!1}function R(e,r=globalThis,t=[\"*\"]){r.addEventListener(\"message\",function a(s){if(!s||!s.data)return;if(!fe(t,s.origin)){console.warn(`Invalid origin '${s.origin}' for comlink proxy`);return}let{id:n,type:i,path:c}=Object.assign({path:[]},s.data),f=(s.data.argumentList||[]).map(g),o;try{let u=c.slice(0,-1).reduce((l,y)=>l[y],e),m=c.reduce((l,y)=>l[y],e);switch(i){case\"GET\":o=m;break;case\"SET\":u[c.slice(-1)[0]]=g(s.data.value),o=!0;break;case\"APPLY\":o=m.apply(u,f);break;case\"CONSTRUCT\":{let l=new m(...f);o=pe(l)}break;case\"ENDPOINT\":{let{port1:l,port2:y}=new MessageChannel;R(e,y),o=L(l,[l])}break;case\"RELEASE\":o=void 0;break;default:return}}catch(u){o={value:u,[v]:0}}Promise.resolve(o).catch(u=>({value:u,[v]:0})).then(u=>{let[m,l]=O(u);r.postMessage(Object.assign(Object.assign({},m),{id:n}),l),i===\"RELEASE\"&&(r.removeEventListener(\"message\",a),z(r),U in e&&typeof e[U]==\"function\"&&e[U]())}).catch(u=>{let[m,l]=O({value:new TypeError(\"Unserializable return value\"),[v]:0});r.postMessage(Object.assign(Object.assign({},m),{id:n}),l)})}),r.start&&r.start()}function le(e){return e.constructor.name===\"MessagePort\"}function z(e){le(e)&&e.close()}function W(e,r){let t=new Map;return e.addEventListener(\"message\",function(s){let{data:n}=s;if(!n||!n.id)return;let i=t.get(n.id);if(i)try{i(n)}finally{t.delete(n.id)}}),S(e,t,[],r)}function E(e){if(e)throw new Error(\"Proxy has been released and is not useable\")}function F(e){return A(e,new Map,{type:\"RELEASE\"}).then(()=>{z(e)})}var P=new WeakMap,M=\"FinalizationRegistry\"in globalThis&&new FinalizationRegistry(e=>{let r=(P.get(e)||0)-1;P.set(e,r),r===0&&F(e)});function ye(e,r){let t=(P.get(r)||0)+1;P.set(r,t),M&&M.register(e,r,e)}function de(e){M&&M.unregister(e)}function S(e,r,t=[],a=function(){}){let s=!1,n=new Proxy(a,{get(i,c){if(E(s),c===ue)return()=>{de(n),F(e),r.clear(),s=!0};if(c===\"then\"){if(t.length===0)return{then:()=>n};let f=A(e,r,{type:\"GET\",path:t.map(o=>o.toString())}).then(g);return f.then.bind(f)}return S(e,r,[...t,c])},set(i,c,f){E(s);let[o,u]=O(f);return A(e,r,{type:\"SET\",path:[...t,c].map(m=>m.toString()),value:o},u).then(g)},apply(i,c,f){E(s);let o=t[t.length-1];if(o===ie)return A(e,r,{type:\"ENDPOINT\"}).then(g);if(o===\"bind\")return S(e,r,t.slice(0,-1));let[u,m]=_(f);return A(e,r,{type:\"APPLY\",path:t.map(l=>l.toString()),argumentList:u},m).then(g)},construct(i,c){E(s);let[f,o]=_(c);return A(e,r,{type:\"CONSTRUCT\",path:t.map(u=>u.toString()),argumentList:f},o).then(g)}});return ye(n,e),n}function be(e){return Array.prototype.concat.apply([],e)}function _(e){let r=e.map(O);return[r.map(t=>t[0]),be(r.map(t=>t[1]))]}var X=new WeakMap;function L(e,r){return X.set(e,r),e}function pe(e){return Object.assign(e,{[H]:!0})}function O(e){for(let[r,t]of V)if(t.canHandle(e)){let[a,s]=t.serialize(e);return[{type:\"HANDLER\",name:r,value:a},s]}return[{type:\"RAW\",value:e},X.get(e)||[]]}function g(e){switch(e.type){case\"HANDLER\":return V.get(e.name).deserialize(e.value);case\"RAW\":return e.value}}function A(e,r,t,a){return new Promise(s=>{let n=we();r.set(n,s),e.start&&e.start(),e.postMessage(Object.assign({id:n},t),a)})}function we(){return new Array(4).fill(0).map(()=>Math.floor(Math.random()*Number.MAX_SAFE_INTEGER).toString(16)).join(\"-\")}var k=class extends Error{constructor(t,a){super(a);this.code=t;this.name=\"TaskError\"}};function T(e={}){let r=new Set,t=0,a=Object.entries(e).map(([s,n])=>{if(!ge(n))throw new k(\"INVALID_INPUT\",`${s} is not a typed array.`);let i=he(n)&&!r.has(n.buffer)?n:n.slice();return r.add(i.buffer),t+=i.byteLength,[s,i]});return{arrays:Object.fromEntries(a),transfers:[...r],bytes:t}}function ge(e){return ArrayBuffer.isView(e)&&!(e instanceof DataView)}function he({buffer:e,byteLength:r}){return e instanceof ArrayBuffer&&e.byteLength===r}var Y=e=>e instanceof Error?e.message:String(e);var Ae=50,ke=1024,Te=64*1024*1024;async function N(e,{method:r,data:t,arrays:a,lent:s},n,i,c=T){let f=s.map(m=>({name:m,array:a[m],bytes:a[m].byteLength})),o=()=>Object.fromEntries(f.filter(({array:m,bytes:l})=>m.byteLength===l).map(({name:m,array:l})=>[m,l])),u=xe(n,i,c);try{let m=Object.hasOwn(e,r)?e[r]:void 0;if(!m)throw new Error(`There is no task ${r}.`);i.throwIfAborted();let l=await m({data:t,arrays:a},u.context)??{};return await u.finish(),{ok:!0,data:l.data,arrays:{...o(),...l.arrays}}}catch(m){return{ok:!1,message:Y(m),arrays:o()}}}function xe(e,r,t){let a=new Set,s,n=0,i=0,c=-1/0,f;function o(y){let d=new Promise(b=>b(y())),p=d.then(()=>{},()=>{}).then(()=>{a.delete(p)});return a.add(p),d}let u=(y,d)=>{o(y).catch(p=>{s??(s={error:p})}).then(d)},m=(y,d)=>{f=void 0,c=performance.now(),u(()=>e.progress(y,d))};return{context:{signal:r,progress(y,d){performance.now()-c>=Ae?m(y,d):f=[y,d]},post(y,d,p){let b=t(p);if(n>=ke||n>0&&i+b.bytes>Te)throw new k(\"LIMIT\",\"Too much was posted at once. Use emit, which waits.\");n++,i+=b.bytes,u(()=>e.post(y,d,b.arrays),()=>{n--,i-=b.bytes})},async emit(y,d,p){r.throwIfAborted(),await B(o(()=>e.emit(y,d,t(p).arrays)),r)},async call(y,d,p){return r.throwIfAborted(),B(o(()=>e.call(y,d,t(p).arrays)),r)}},async finish(){for(f&&m(...f);a.size;)await B(Promise.all(a),r);if(s)throw s.error}}}async function B(e,r){let t,a=new Promise((s,n)=>{t=()=>n(r.reason)});r.addEventListener(\"abort\",t,{once:!0}),r.aborted&&t();try{return await Promise.race([e,a])}finally{r.removeEventListener(\"abort\",t)}}var $=e=>e,Ee=e=>{let r=T(e);return L(r.arrays,r.transfers),r};function G(e,r){let t=new Map;R({async run(s,n){if(s.protocol!==1)throw new Error(`This Worker module speaks protocol ${1}, not ${s.protocol}.`);let i=new AbortController;t.set(s.job,i);try{let c=await N(e,s,W(n),i.signal,Ee),{arrays:f,transfers:o}=T(c.arrays);return L({...c,arrays:f},o)}finally{t.delete(s.job),n.close()}},cancel(s){t.get(s)?.abort(new DOMException(\"The task was cancelled.\",\"AbortError\"))}},r)}var ve=65536;function q(e,r){let t=Math.ceil((r-e.buffer.byteLength)/ve);t>0&&e.grow(t)}function Q(e,r,t,a){return new r(e.buffer,t,a).slice()}function w(e,r,t,a){if(!Number.isInteger(e)||e<r||e>t)throw new RangeError(`${a} must be an integer in [${r}, ${t}]`)}function x(e,r,t){w(e.width,1,1024,\"width\"),w(e.height,1,1024,\"height\"),w(e.iterations,1,4096,\"iterations\"),w(r,0,e.height-1,\"start\"),w(t,r+1,e.height,\"end\");let{minX:a=-2,maxX:s=1,minY:n=-1.2,maxY:i=1.2}=e;if(![a,s,n,i,s-a,i-n].every(Number.isFinite)||s<=a||i<=n)throw new RangeError(\"Invalid complex plane bounds\")}function Pe(e,r=0,t=e.height){x(e,r,t);let{width:a,height:s,iterations:n,minX:i=-2,maxX:c=1,minY:f=-1.2,maxY:o=1.2}=e,u=new Uint16Array(a*(t-r)),m=0;for(let l=r;l<t;l++){let y=f+(o-f)*l/s;for(let d=0;d<a;d++){let p=i+(c-i)*d/a,b=0,h=0,C=0;for(;C<n&&b*b+h*h<=4;){let oe=b*b-h*h+p;h=2*b*h+y,b=oe,C++}u[m++]=C}}return u}function Me(e,r){let t=new Uint8ClampedArray(4*e.length),a=0;for(let s of e){let n=s===r?0:s*12%256;t[a++]=n,t[a++]=n>>1,t[a++]=n>>2,t[a++]=255}return t}function J(e,r=0,t=e.height){return Me(Pe(e,r,t),e.iterations)}var Z=new Uint8Array([0,97,115,109,1,0,0,0,1,13,1,96,9,127,127,127,127,127,124,124,124,124,0,3,2,1,0,5,4,1,1,1,65,7,19,2,6,114,101,110,100,101,114,0,0,6,109,101,109,111,114,121,2,0,10,245,1,1,242,1,2,3,127,6,124,65,128,128,4,33,11,3,64,32,3,32,4,72,4,64,32,7,32,8,32,7,161,32,3,183,162,32,1,183,163,160,33,14,65,0,33,10,3,64,32,0,32,10,74,4,64,32,5,32,6,32,5,161,32,10,183,162,32,0,183,163,160,33,15,68,0,0,0,0,0,0,0,0,33,12,68,0,0,0,0,0,0,0,0,33,13,65,0,33,9,3,64,32,2,32,9,74,32,12,32,12,162,34,16,32,13,32,13,162,34,17,160,68,0,0,0,0,0,0,16,64,101,113,4,64,32,12,32,12,160,32,13,162,32,14,160,33,13,32,16,32,17,161,32,15,160,33,12,32,9,65,1,106,33,9,12,1,11,11,32,11,32,9,65,12,108,65,255,1,113,65,0,32,2,32,9,71,27,34,9,65,1,117,65,8,116,32,9,114,32,9,65,2,117,65,16,116,114,65,128,128,128,120,114,54,2,0,32,11,65,4,106,33,11,32,10,65,1,106,33,10,12,1,11,11,32,3,65,1,106,33,3,12,1,11,11,11]);var j=65536,I=class{clear(){this.instance=void 0}render(r,t=0,a=r.height){x(r,t,a);let s=4*r.width*(a-t),n=performance.now();try{this.instance??(this.instance=new WebAssembly.Instance(new WebAssembly.Module(Z)).exports);let o=this.instance.memory,u=Math.ceil((j+s-o.buffer.byteLength)/j);u>0&&o.grow(u)}catch(o){throw new Error(`WebAssembly unavailable: ${String(o)}`)}let i=performance.now();this.instance.render(r.width,r.height,r.iterations,t,a,r.minX??-2,r.maxX??1,r.minY??-1.2,r.maxY??1.2);let c=performance.now();return{rgba:new Uint8ClampedArray(this.instance.memory.buffer,j,s).slice(),started:i,finished:c,initMs:i-n,copyMs:performance.now()-c}}};var ee=new Uint8Array([0,97,115,109,1,0,0,0,1,12,2,96,1,127,0,96,3,127,127,127,1,127,2,16,1,3,101,110,118,8,112,114,111,103,114,101,115,115,0,0,3,2,1,1,5,5,1,1,1,129,16,7,20,2,7,97,118,101,114,97,103,101,0,1,6,109,101,109,111,114,121,2,0,10,231,1,1,228,1,1,9,127,65,128,128,4,33,4,32,0,65,2,116,34,10,32,1,108,34,3,65,128,128,4,106,34,0,65,128,128,4,32,3,252,10,0,0,65,1,33,7,3,64,32,2,32,7,78,4,64,65,1,33,9,3,64,32,9,32,1,65,1,107,72,4,64,32,9,65,1,106,32,10,108,65,4,107,33,5,32,9,32,10,108,65,4,106,33,8,3,64,32,5,32,8,75,4,64,65,0,33,6,32,4,32,8,106,34,3,32,10,107,33,11,3,64,32,11,32,3,32,10,106,77,4,64,32,6,32,11,45,0,4,32,11,65,4,107,45,0,0,32,11,45,0,0,106,106,106,33,6,32,10,32,11,106,33,11,12,1,11,11,32,0,32,8,106,32,6,65,9,110,58,0,0,32,8,65,1,106,33,8,12,1,11,11,32,9,65,1,106,33,9,12,1,11,11,32,4,33,3,32,0,33,4,32,3,33,0,32,7,16,0,32,7,65,1,106,33,7,12,1,11,11,32,4,11]);function re(e,r,t,a){if(w(r,1,4096,\"width\"),w(t,1,4096,\"height\"),w(a,0,1e4,\"times\"),!(e instanceof Uint8ClampedArray)||e.length!==r*t*4)throw new RangeError(\"pixels must be a Uint8ClampedArray with four numbers for each pixel\")}function te(e,r,t,a,s){let n=e,i=e.slice(),c=r*4;for(let f=1;f<=a;f++){for(let o=1;o<t-1;o++)for(let u=o*c+4;u<(o+1)*c-4;u++){let m=0;for(let l=u-c;l<=u+c;l+=c)m+=n[l-4]+n[l]+n[l+4];i[u]=Math.floor(m/9)}[n,i]=[i,n],s(f)}return n}var ne=65536,Oe,se,ae=$({async mandelbrot({data:e},r){let{params:t,start:a=0,end:s=t.height,rows:n=16,engine:i=\"js\"}=e;if(x(t,a,s),!Number.isInteger(n)||n<1)throw new RangeError(\"rows must be a whole number from 1\");let c=t.width*4,f=new Uint8ClampedArray((s-a)*c);for(let o=a;o<s;o+=n){r.signal.throwIfAborted();let u=Math.min(s,o+n),m=i===\"wasm\"?(Oe??(Oe=new I)).render(t,o,u).rgba:J(t,o,u);f.set(m,(o-a)*c),await r.emit(\"band\",{start:o,end:u},{rgba:m}),r.progress(u-a,s-a)}return{data:{start:a,end:s},arrays:{rgba:f}}},average({data:e,arrays:{pixels:r}},t){let{width:a,height:s,times:n,engine:i=\"wasm\"}=e;re(r,a,s,n);let c=m=>t.progress(m,n);if(i===\"js\")return{arrays:{pixels:te(r,a,s,n,c)}};se??(se=new WebAssembly.Module(ee));let{memory:f,average:o}=new WebAssembly.Instance(se,{env:{progress:c}}).exports;q(f,ne+2*r.length),new Uint8Array(f.buffer).set(r,ne);let u=o(a,s,n);return{arrays:{pixels:Q(f,Uint8ClampedArray,u,r.length)}}}});G(ae);})();\n/*! Adapted from https://github.com/kubohiroya/benchmark-webworker-wasm-webgpu/blob/1e2c298d597e73099a5b82afee1a232abe367606/src/mandelbrot.ts\nbenchmark-webworker-wasm-webgpu is published under the MIT License (MIT).\n\n(c) 2025 Hiroya Kubo\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n*/\n/*! Adapted from https://github.com/kubohiroya/vite-react-comlink-worker-assemblyscript-webgpu-boilerplate/blob/1d24921/src/benchmark/js/applyAverageFilterDoubleBuffered.ts\nvite-react-comlink-worker-assemblyscript-webgpu-boilerplate is published under the MIT License (MIT).\n\n(c) 2024 Hiroya Kubo\n\nPermission is hereby granted, free of charge, to any person obtaining a copy of this software and associated documentation files (the \"Software\"), to deal in the Software without restriction, including without limitation the rights to use, copy, modify, merge, publish, distribute, sublicense, and/or sell copies of the Software, and to permit persons to whom the Software is furnished to do so, subject to the following conditions:\n\nThe above copyright notice and this permission notice shall be included in all copies or substantial portions of the Software.\n\nTHE SOFTWARE IS PROVIDED \"AS IS\", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.\n*/\n/*! Bundled license information:\n\ncomlink/dist/esm/comlink.mjs:\n  (**\n   * @license\n   * Copyright 2019 Google LLC\n   * SPDX-License-Identifier: Apache-2.0\n   *)\n*/\n",
+	methods: ["mandelbrot", "average"],
+	uses: { average: { buffers: ["pixels"] } }
 };
 // src/tasks/protocol.ts
 var TaskError = class extends Error {
@@ -2156,14 +2519,16 @@ var TaskRunner = class {
 		return this.slots.size;
 	}
 	/** Registering the same module again changes nothing. Returns a function that removes it. */
-	register({ id, source, methods }) {
+	register({ id, source, methods, uses = {} }) {
 		if (!NAME.test(id) || !source || !methods.length || !methods.every((name) => NAME.test(name))) throw new TaskError("INVALID_INPUT", "A Worker module needs an id, a source and the names of its methods.");
+		if (!Object.keys(uses).every((name) => methods.includes(name))) throw new TaskError("INVALID_INPUT", "Only a method of the module can declare what it uses.");
 		const known = this.modules.get(id);
-		if (known && (known.source !== source || known.methods.join() !== methods.join())) throw new TaskError("DUPLICATE", `Another Worker module has the id ${id}.`);
+		if (known && (known.source !== source || known.methods.join() !== methods.join() || JSON.stringify(known.uses) !== JSON.stringify(uses))) throw new TaskError("DUPLICATE", `Another Worker module has the id ${id}.`);
 		const module = known ?? {
 			id,
 			source,
-			methods: [...methods]
+			methods: [...methods],
+			uses: structuredClone(uses)
 		};
 		this.modules.set(id, module);
 		return () => {
@@ -2175,6 +2540,15 @@ var TaskRunner = class {
 	}
 	has(task) {
 		return this.find(task) !== void 0;
+	}
+	/** The names of all tasks. */
+	list() {
+		return [...this.modules.values()].flatMap(({ id, methods }) => methods.map((method) => `${id}/${method}`));
+	}
+	/** What a task declares. Undefined if there is no such task. */
+	uses(task) {
+		const found = this.find(task);
+		return found && (Object.hasOwn(found.module.uses, found.method) ? found.module.uses[found.method] : {});
 	}
 	/** Throws without touching any buffer if the task cannot be queued. */
 	submit(request, hooks = {}) {
@@ -2439,10 +2813,10 @@ function hostFor(job) {
 	const check = () => {
 		if (!live()) throw new TaskError("CANCELLED", "The task has ended.");
 	};
-	const notify = (action) => {
+	const notify = async (action) => {
 		if (!live()) return;
 		try {
-			action();
+			await action();
 		} catch (error) {
 			console.error(error);
 		}
@@ -2473,6 +2847,8 @@ function installWorkerTasks(runtime, runner = new TaskRunner({ createWorker: mak
 		version: 1,
 		register: (module) => runner.register(module),
 		has: (task) => runner.has(task),
+		list: () => runner.list(),
+		uses: (task) => runner.uses(task),
 		submit: (request, hooks) => runner.submit(request, hooks),
 		buffers: runner.buffers
 	});
@@ -2480,19 +2856,536 @@ function installWorkerTasks(runtime, runner = new TaskRunner({ createWorker: mak
 		value: port,
 		configurable: true
 	});
-	for (const event of ["PROJECT_STOP_ALL", "PROJECT_LOADED"]) runtime.on?.(event, () => runner.reset());
+	for (const event of [
+		"PROJECT_STOP_ALL",
+		"PROJECT_LOADED",
+		"RUNTIME_DISPOSED"
+	]) runtime.on?.(event, () => runner.reset());
 	runtime.on?.("targetWasRemoved", (target) => {
 		if (target) runner.releaseOwner(target.id);
 	});
-	runtime.on?.("RUNTIME_DISPOSED", () => {
-		runner.reset("The runtime was disposed.");
-		if (Reflect.get(runtime, WORKER_TASKS_PORT) === port) Reflect.deleteProperty(runtime, WORKER_TASKS_PORT);
-	});
 	return port;
 }
+// src/tasks/providers.ts
+var port = (key) => (runtime) => runtime && Reflect.get(runtime, Symbol.for(key));
+var eventsOf = port("@kubohiroya/turbowarp-events/events/v1");
+var symbolsOf = port("@kubohiroya/turbowarp-named-values/symbols/v1");
+var scopesOf = port("@kubohiroya/turbowarp-named-values/scopes/v1");
+var functionsOf = port("@kubohiroya/turbowarp-named-functions/function-calls/v1");
+// src/tasks/stage-image.ts
+/** Above the backdrop, and below the pen and the sprites. */
+var LAYER = "video";
+/** One picture as wide as the stage. Parts of it can arrive in any order. */
+var StageImage = class {
+	/** Draws whole rows from row `top`. Rows below the stage are left out. */
+	draw(stage, pixels, width, top) {
+		integer(width, 1, 4096, "width");
+		integer(top, 0, 1e6, "row");
+		if (!(pixels instanceof Uint8ClampedArray || pixels instanceof Uint8Array) || !pixels.length || pixels.length % (width * 4)) throw new RangeError("The array must have whole rows, with four numbers from 0 to 255 for each pixel");
+		const { renderer, stageWidth = 480, stageHeight = 360 } = stage;
+		if (!renderer) throw new TaskError("UNAVAILABLE", "There is no stage to draw on.");
+		const height = Math.ceil(width * stageHeight / stageWidth);
+		if (this.shown?.canvas.width !== width || this.shown.canvas.height !== height) this.clear();
+		const canvas = this.shown?.canvas ?? Object.assign(document.createElement("canvas"), {
+			width,
+			height
+		});
+		const rows = new Uint8ClampedArray(pixels.buffer, pixels.byteOffset, pixels.length);
+		canvas.getContext("2d", { willReadFrequently: true }).putImageData(new ImageData(rows, width), 0, top);
+		if (this.shown) renderer.updateBitmapSkin(this.shown.skin, canvas, 1);
+		else {
+			const skin = renderer.createBitmapSkin(canvas, 1);
+			const drawable = renderer.createDrawable(LAYER);
+			renderer.updateDrawableSkinId(drawable, skin);
+			renderer.updateDrawableScale(drawable, [100 * stageWidth / width, 100 * stageWidth / width]);
+			this.shown = {
+				canvas,
+				skin,
+				drawable,
+				renderer
+			};
+		}
+		stage.requestRedraw?.();
+	}
+	clear() {
+		if (!this.shown) return;
+		const { renderer, drawable, skin } = this.shown;
+		this.shown = void 0;
+		renderer.destroyDrawable(drawable, LAYER);
+		renderer.destroySkin(skin);
+	}
+};
+// src/tasks/blocks.ts
+var RESERVED = /* @__PURE__ */ new Set([
+	"progress",
+	"done",
+	"failed",
+	"cancelled"
+]);
+/** Tasks that the blocks can still ask about. */
+var MAX_RECORDS = 256;
+var RETRY_MS = 50;
+var ARRAY_TYPES = {
+	f64: Float64Array,
+	f32: Float32Array,
+	i32: Int32Array,
+	u32: Uint32Array,
+	i16: Int16Array,
+	u16: Uint16Array,
+	i8: Int8Array,
+	u8: Uint8Array,
+	color: Uint8ClampedArray
+};
+/** The blocks that run registered tasks. Every public method but `resetTasks` and the menus is a block. */
+var TaskBlocks = class {
+	constructor(api) {
+		this.api = api;
+		this.taskRecords = /* @__PURE__ */ new Map();
+		this.startedBy = /* @__PURE__ */ new WeakMap();
+		this.taskErrors = /* @__PURE__ */ new WeakMap();
+		this.notices = /* @__PURE__ */ new WeakSet();
+		this.image = new StageImage();
+		this.taskCount = 0;
+		this.vm = api.vm;
+	}
+	resetTasks() {
+		for (const record of this.taskRecords.values()) record.silent = true;
+		this.taskRecords.clear();
+		this.image.clear();
+	}
+	registerEventMenu() {
+		symbolsOf(this.runtimeOfTasks)?.registerMenu?.({
+			opcode: this.api.extensions?.projectOpcode?.("menu_taskEvents") ?? "kubohiroyaparallel_menu_taskEvents",
+			field: "taskEvents",
+			use: "event"
+		});
+	}
+	taskMenu() {
+		const names = this.tasksPort()?.list() ?? [];
+		return (names.length ? names : ["parallel/mandelbrot"]).map((name) => ({
+			text: name,
+			value: name
+		}));
+	}
+	taskEventMenu() {
+		this.registerEventMenu();
+		const target = this.vm?.editingTarget ?? this.runtimeOfTasks?.getEditingTarget?.();
+		return [{
+			text: /^ja\b/iu.test(this.api.translate.language ?? "") ? "なし" : "none",
+			value: ""
+		}, ...target ? symbolsOf(this.runtimeOfTasks)?.menuItems?.(target.id, "event") ?? [] : []];
+	}
+	startTask(args, util) {
+		this.attempt(util, void 0, () => void this.begin(args, util, this.text(args.EVENT)));
+	}
+	promiseTask(args, util) {
+		return this.attempt(util, "", () => {
+			const functions = functionsOf(this.runtimeOfTasks);
+			if (!functions?.adopt) throw new TaskError("UNAVAILABLE", "This block needs Named Functions. Use the one with an event.");
+			const record = this.begin(args, util, "");
+			return JSON.stringify(functions.adopt(record.handle.done.then((outcome) => {
+				if (outcome.state !== "done") throw new Error(textOf(outcome.error));
+				return {
+					task: record.id,
+					data: outcome.data,
+					arrays: outcome.buffers
+				};
+			})));
+		});
+	}
+	passArray({ ARRAY, MODE }, util) {
+		return this.attempt(util, "", () => {
+			const ref = this.refOf(ARRAY);
+			this.needTasks().buffers.read(ref);
+			return JSON.stringify({
+				...ref,
+				mode: this.text(MODE) === "move" ? "move" : "lend"
+			});
+		});
+	}
+	lastTask(_, { thread }) {
+		return this.startedBy.get(thread) ?? "";
+	}
+	taskInfo({ INFO, TASK }, util) {
+		return this.attempt(util, "", () => {
+			const { handle, outcome, progress, started } = this.recordOf(TASK);
+			switch (this.text(INFO)) {
+				case "state": return handle.state;
+				case "progress": return Math.round(progress);
+				case "time": return Math.round((outcome?.stats.totalMs ?? performance.now() - started) * 100) / 100;
+				case "result": return outcome?.state === "done" ? reported(outcome.data) : "";
+				case "error": return outcome && outcome.state !== "done" ? textOf(outcome.error) : "";
+				default: return "";
+			}
+		});
+	}
+	taskArray({ TASK, NAME }, util) {
+		return this.attempt(util, "", () => {
+			const { id, outcome } = this.recordOf(TASK);
+			return arrayIn(outcome?.state === "done" ? outcome.buffers : {}, this.text(NAME), `The result of task ${id}`);
+		});
+	}
+	waitTask({ TASK }, util) {
+		return this.attempt(util, void 0, () => {
+			const record = this.recordOf(TASK);
+			if (!record.outcome && this.noticeOf(util)?.task === record.id) throw new TaskError("INVALID_INPUT", `Task ${record.id} waits for this script, so this script cannot wait for the task.`);
+			return record.handle.done.then(() => void 0);
+		});
+	}
+	cancelTask({ TASK }, util) {
+		this.attempt(util, void 0, () => this.recordOf(TASK).handle.cancel());
+	}
+	lastTaskError(_, { thread }) {
+		return this.taskErrors.get(thread) ?? "";
+	}
+	notice({ INFO }, util) {
+		return this.attempt(util, "", () => {
+			const notice = this.needNotice(util);
+			switch (this.text(INFO)) {
+				case "kind": return notice.kind;
+				case "task": return notice.task;
+				case "progress": return Math.round(notice.progress);
+				case "error": return notice.error;
+				default: return "";
+			}
+		});
+	}
+	noticeData({ NAME }, util) {
+		return this.attempt(util, "", () => {
+			const { data } = this.needNotice(util);
+			const name = this.text(NAME);
+			if (!name) return reported(data);
+			return reported(typeof data === "object" && data !== null && Object.hasOwn(data, name) ? Reflect.get(data, name) : "");
+		});
+	}
+	noticeArray({ NAME }, util) {
+		return this.attempt(util, "", () => arrayIn(this.needNotice(util).arrays, this.text(NAME), "This notice"));
+	}
+	makeArray({ NUMBERS, TYPE }, util) {
+		return this.attempt(util, "", () => {
+			const type = this.text(TYPE);
+			const Kind = Object.hasOwn(ARRAY_TYPES, type) ? ARRAY_TYPES[type] : void 0;
+			if (!Kind) throw new TaskError("INVALID_INPUT", `There is no type ${type}.`);
+			const given = typeof NUMBERS === "object" ? NUMBERS : readJson(this.text(NUMBERS));
+			if (!Array.isArray(given)) throw new TaskError("INVALID_INPUT", "Give a list of numbers such as [1,2,3].");
+			const numbers = given.map((value, at) => {
+				const number = typeof value === "string" && value.trim() ? Number(value) : value;
+				if (typeof number !== "number" || Number.isNaN(number)) throw new TaskError("INVALID_INPUT", `Item ${at} is not a number.`);
+				return number;
+			});
+			return JSON.stringify(this.needTasks().buffers.adopt(Kind.from(numbers), util.target.id));
+		});
+	}
+	arrayItem({ ARRAY, INDEX }, util) {
+		return this.attempt(util, "", () => {
+			const array = this.read(ARRAY);
+			const index = Number(INDEX);
+			if (!Number.isInteger(index) || index < 0 || index >= array.length) throw new TaskError("INVALID_INPUT", `The array has the numbers 0 to ${array.length - 1}, not ${this.text(INDEX)}.`);
+			return reported(array[index]);
+		});
+	}
+	arrayLength({ ARRAY }, util) {
+		return this.attempt(util, "", () => this.read(ARRAY).length);
+	}
+	copyArray({ ARRAY }, util) {
+		return this.attempt(util, "", () => JSON.stringify(this.needTasks().buffers.adopt(this.read(ARRAY).slice(), util.target.id)));
+	}
+	deleteArray({ ARRAY }, util) {
+		this.attempt(util, void 0, () => void this.needTasks().buffers.release(this.refOf(ARRAY)));
+	}
+	showArray({ ARRAY, WIDTH, TOP }, util) {
+		this.attempt(util, void 0, () => this.image.draw(this.runtimeOfTasks ?? {}, this.read(ARRAY), Number(WIDTH), Number(TOP)));
+	}
+	begin({ TASK, DATA }, util, event) {
+		const { target, thread } = util;
+		this.startedBy.delete(thread);
+		const tasks = this.needTasks();
+		const task = this.text(TASK);
+		const uses = tasks.uses(task);
+		if (!uses) throw new TaskError("UNKNOWN_TASK", `There is no task ${task}.`);
+		const data = typeof DATA === "object" ? DATA : readJson(this.text(DATA) || "{}");
+		const { buffers, functions } = this.fromScopes(uses, util);
+		const channel = event ? {
+			event,
+			sender: this.senderFor(event, target)
+		} : void 0;
+		const id = `t${++this.taskCount}`;
+		const record = {
+			id,
+			targetId: target.id,
+			started: performance.now(),
+			outcome: void 0,
+			progress: 0,
+			progressWaits: false,
+			channel,
+			last: Promise.resolve(),
+			silent: false,
+			handle: tasks.submit({
+				task,
+				data,
+				buffers,
+				owner: target.id
+			}, {
+				onProgress: (done, total) => this.progressed(record, done, total),
+				onPost: (name, sent, arrays) => this.pass(record, name, sent, arrays),
+				onEmit: (name, sent, arrays) => this.pass(record, name, sent, arrays),
+				onCall: (name, sent, arrays) => this.callFor(record, functions, name, sent, arrays)
+			})
+		};
+		this.remember(record);
+		this.startedBy.set(thread, id);
+		record.handle.done.then((outcome) => {
+			record.outcome = outcome;
+			if (outcome.state === "done") record.progress = 100;
+			this.send(record, () => ({
+				kind: outcome.state,
+				...outcome.state === "done" ? {
+					data: outcome.data,
+					arrays: outcome.buffers,
+					error: ""
+				} : {
+					arrays: {},
+					error: textOf(outcome.error)
+				}
+			}));
+		});
+		return record;
+	}
+	/** The values now, from the scopes around the block. A task never gets a variable that it did not declare. */
+	fromScopes({ buffers = [], functions = [] }, { thread, target }) {
+		const names = [...buffers, ...functions];
+		const given = {
+			buffers: {},
+			functions: /* @__PURE__ */ new Map()
+		};
+		if (!names.length) return given;
+		const read = scopesOf(this.runtimeOfTasks)?.read;
+		if (!read) throw new TaskError("UNAVAILABLE", `The task takes ${names.join(", ")} from a scope. This needs Named Values 0.10.0.`);
+		const values = read(names, thread.peekStack?.() ?? "", thread);
+		const missing = names.filter((name) => !Object.hasOwn(values, name));
+		if (missing.length) throw new TaskError("NOT_FOUND", `Put the block into a scope with ${missing.join(", ")}.`);
+		for (const name of buffers) {
+			const { mode, ...buffer } = this.refOf(values[name], name);
+			given.buffers[name] = mode ? {
+				buffer,
+				mode
+			} : { buffer };
+		}
+		if (functions.length) {
+			const calls = functionsOf(this.runtimeOfTasks);
+			if (!calls) throw new TaskError("UNAVAILABLE", "The task calls functions. This needs Named Functions.");
+			for (const name of functions) {
+				const callee = typeof values[name] === "object" ? JSON.stringify(values[name]) : this.text(values[name]);
+				if (!callee || !resolves(calls, callee, target.id)) throw new TaskError("NOT_FOUND", `${name} is not a function here.`);
+				given.functions.set(name, callee);
+			}
+		}
+		return given;
+	}
+	senderFor(event, target) {
+		const events = eventsOf(this.runtimeOfTasks);
+		if (!events) throw new TaskError("UNAVAILABLE", "Notices need the extension Events.");
+		const sender = events.forTarget(target);
+		const found = sender.receivers(event);
+		if (!found.ok) throw new TaskError("INVALID_INPUT", `The event cannot be used here: ${found.code}`);
+		return sender;
+	}
+	remember(record) {
+		this.taskRecords.set(record.id, record);
+		if (this.taskRecords.size <= MAX_RECORDS) return;
+		for (const { id, outcome } of this.taskRecords.values()) {
+			if (!outcome) continue;
+			this.taskRecords.delete(id);
+			return;
+		}
+	}
+	progressed(record, done, total) {
+		record.progress = total > 0 ? Math.min(100, Math.max(0, 100 * done / total)) : 0;
+		if (!record.channel || record.progressWaits) return;
+		record.progressWaits = true;
+		this.send(record, () => {
+			record.progressWaits = false;
+			return record.outcome ? void 0 : {
+				kind: "progress",
+				arrays: {},
+				error: ""
+			};
+		});
+	}
+	/** The arrays last until all receivers are through. */
+	async pass(record, kind, data, arrays) {
+		if (RESERVED.has(kind)) throw new TaskError("INVALID_INPUT", `A task cannot use the name ${kind} for its own notices.`);
+		if (!record.channel) return;
+		let refs = {};
+		try {
+			await this.send(record, () => {
+				if (record.outcome) return void 0;
+				refs = this.adoptAll(record, arrays);
+				return {
+					kind,
+					data,
+					arrays: refs,
+					error: ""
+				};
+			});
+		} finally {
+			this.releaseAll(refs);
+		}
+	}
+	async callFor(record, functions, name, data, arrays) {
+		const callee = functions.get(name);
+		const calls = functionsOf(this.runtimeOfTasks);
+		if (!callee || !calls) throw new TaskError("UNAVAILABLE", `The task did not declare that it calls ${name}.`);
+		const isObject = typeof data === "object" && data !== null && !Array.isArray(data);
+		if (Object.keys(arrays).length && data !== void 0 && !isObject) throw new TaskError("INVALID_INPUT", "Together with arrays, the arguments must be an object.");
+		const refs = this.adoptAll(record, arrays);
+		try {
+			return await calls.call(callee, Object.keys(refs).length ? {
+				...data,
+				...refs
+			} : data ?? {}, record.targetId);
+		} finally {
+			this.releaseAll(refs);
+		}
+	}
+	/** Rejects only if the notice could not be made. */
+	send(record, make) {
+		const { channel } = record;
+		if (!channel) return Promise.resolve();
+		const sent = record.last.then(async () => {
+			const made = record.silent ? void 0 : make();
+			if (!made) return;
+			const notice = Object.freeze({
+				task: record.id,
+				progress: record.progress,
+				...made
+			});
+			this.notices.add(notice);
+			for (;;) {
+				const result = await channel.sender.sendAndWait(channel.event, notice);
+				if (result.ok || result.code !== "FULL") return;
+				await new Promise((resolve) => setTimeout(resolve, RETRY_MS));
+				if (record.silent) return;
+			}
+		});
+		record.last = sent.catch(() => void 0);
+		return sent;
+	}
+	adoptAll(record, arrays) {
+		const refs = {};
+		try {
+			for (const [name, array] of Object.entries(arrays)) refs[name] = this.needTasks().buffers.adopt(array, record.targetId);
+		} catch (error) {
+			this.releaseAll(refs);
+			throw error;
+		}
+		return refs;
+	}
+	releaseAll(refs) {
+		for (const ref of Object.values(refs)) this.tasksPort()?.buffers.release(ref);
+	}
+	get runtimeOfTasks() {
+		return this.vm?.runtime;
+	}
+	tasksPort() {
+		const runtime = this.runtimeOfTasks;
+		return runtime && Reflect.get(runtime, WORKER_TASKS_PORT);
+	}
+	needTasks() {
+		const port = this.tasksPort();
+		if (!port) throw new TaskError("UNAVAILABLE", "Tasks cannot run without the VM.");
+		return port;
+	}
+	recordOf(task) {
+		const record = this.taskRecords.get(this.text(task));
+		if (!record) throw new TaskError("NOT_FOUND", `There is no task ${this.text(task) || "\"\""}.`);
+		return record;
+	}
+	noticeOf({ thread }) {
+		const data = eventsOf(this.runtimeOfTasks)?.contextFor(thread)?.data;
+		return typeof data === "object" && data !== null && this.notices.has(data) ? data : void 0;
+	}
+	needNotice(util) {
+		const notice = this.noticeOf(util);
+		if (!notice) throw new TaskError("NOT_FOUND", "This script does not handle a notice of a task.");
+		return notice;
+	}
+	read(value) {
+		return this.needTasks().buffers.read(this.refOf(value));
+	}
+	refOf(value, name = "The value") {
+		let given = value;
+		if (typeof value === "string") try {
+			given = JSON.parse(value);
+		} catch {}
+		const { $buffer, mode } = typeof given === "object" && given !== null ? given : {};
+		if (typeof $buffer !== "string") throw new TaskError("INVALID_INPUT", `${name} is not an array of a task.`);
+		return {
+			$buffer,
+			...mode === "move" || mode === "lend" ? { mode } : {}
+		};
+	}
+	text(value) {
+		return this.api.Cast.toString(value);
+	}
+	attempt({ thread }, otherwise, work) {
+		this.taskErrors.delete(thread);
+		try {
+			return work();
+		} catch (error) {
+			this.taskErrors.set(thread, textOf(error));
+			return otherwise;
+		}
+	}
+};
+function resolves(calls, callee, targetId) {
+	try {
+		return calls.resolve(callee, targetId) !== void 0;
+	} catch {
+		return false;
+	}
+}
+function readJson(text) {
+	try {
+		return JSON.parse(text);
+	} catch {
+		throw new TaskError("INVALID_INPUT", `This is not JSON: ${text.slice(0, 80)}`);
+	}
+}
+function arrayIn(arrays, name, where) {
+	if (!Object.hasOwn(arrays, name)) throw new TaskError("NOT_FOUND", `${where} has no array ${name || "\"\""}.`);
+	return JSON.stringify(arrays[name]);
+}
+/** Starts with the code, which stays the same when the words change. */
+var textOf = (error) => `${error instanceof TaskError ? error.code : "INVALID_INPUT"}: ${messageOf(error)}`;
+/** As a block can report it. */
+function reported(value) {
+	if (value === void 0 || value === null) return "";
+	if (typeof value === "bigint") return String(value);
+	return typeof value === "object" ? JSON.stringify(value) : value;
+}
+// src/japanese-labels.ts
+/** Chosen here because `Scratch.translate.setup` replaces the texts of other extensions. */
+var japaneseMenuTexts = {
+	lend: "貸す",
+	"hand over": "渡しきる",
+	state: "状態",
+	"progress (%)": "進み（%）",
+	"time (ms)": "時間（ミリ秒）",
+	result: "結果",
+	error: "エラー",
+	kind: "種類",
+	task: "処理",
+	"f64 number": "f64 数",
+	"u8 color 0–255": "u8 色 0〜255"
+};
+function isJapanese(translate) {
+	return /^ja\b/iu.test(translate.language ?? "");
+}
 // src/extension.ts
-var ParallelExtension = class {
+var ParallelExtension = class extends TaskBlocks {
 	constructor(scratch) {
+		super(scratch);
 		this.scratch = scratch;
 		this.jobs = /* @__PURE__ */ new Map();
 		this.ids = /* @__PURE__ */ new WeakMap();
@@ -2555,6 +3448,7 @@ var ParallelExtension = class {
 		});
 	}
 	reset() {
+		this.resetTasks();
 		this.experiment?.abort();
 		for (const j of this.jobs.values()) {
 			j.pool.cancel();
@@ -2570,6 +3464,9 @@ var ParallelExtension = class {
 		this.ids = /* @__PURE__ */ new WeakMap();
 	}
 	getInfo() {
+		const japanese = isJapanese(this.scratch.translate);
+		const label = (b) => (japanese ? b.ja : void 0) ?? this.scratch.translate(b.text);
+		this.registerEventMenu();
 		return {
 			id: extensionConfig.id,
 			name: this.scratch.translate(block_definitions_default.extensionName),
@@ -2578,14 +3475,21 @@ var ParallelExtension = class {
 			blocks: block_definitions_default.blocks.map((b) => ({
 				opcode: b.opcode,
 				blockType: b.blockType === "HAT" ? "event" : this.scratch.BlockType[b.blockType],
-				text: this.scratch.translate(b.text),
+				text: label(b),
 				isEdgeActivated: false,
 				shouldRestartExistingThreads: false,
 				arguments: Object.fromEntries(Object.entries(b.arguments).map(([key, a]) => [key, {
 					...a,
 					type: this.scratch.ArgumentType[a.type]
 				}]))
-			}))
+			})),
+			menus: Object.fromEntries(Object.entries(block_definitions_default.menus).map(([name, { acceptReporters, items }]) => [name, {
+				acceptReporters,
+				items: typeof items === "string" ? items : items.map(({ text, value }) => ({
+					value,
+					text: (japanese ? japaneseMenuTexts[text] : void 0) ?? this.scratch.translate(text)
+				}))
+			}]))
 		};
 	}
 	available(a) {

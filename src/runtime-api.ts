@@ -4,12 +4,16 @@ export interface TurboWarpExtension {
 }
 
 export interface ScratchTranslate {
+  readonly language?: string;
   (text: string): string;
   (message: {default: string; description?: string}, placeholders?: Record<string, string | number>): string;
 }
 
 export interface ScratchApi {
+  vm?: {runtime: import('./tasks/providers.js').TaskBlocksRuntime; editingTarget?: {id: string} | null};
   extensions: {
+    /** The opcode as saved in the project, where an extension can have another id. */
+    projectOpcode?(opcode: string): string;
     unsandboxed: boolean;
     register(extension: TurboWarpExtension): void;
   };

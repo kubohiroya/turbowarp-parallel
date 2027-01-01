@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-parallel",
-  "version": "0.4.0",
+  "version": "0.5.0",
   "description": "Explore JS, Wasm and WebGPU scheduling, Worker communication and task timelines in TurboWarp.",
   "author": {
     "name": "Hiroya Kubo",
@@ -76,7 +76,7 @@
     "build:module": "tsc -p tsconfig.module.json && esbuild src/bundle-module.ts --bundle --format=esm --outfile=lib-module/bundle-module.js && esbuild src/worker-kit.ts --bundle --format=esm --outfile=lib-module/worker-kit.js",
     "lint": "eslint src tests scripts vite.config.ts eslint.config.ts",
     "test": "vitest run",
-    "test:browser": "node tests/tasks-browser.mjs",
+    "test:browser": "node tests/tasks-browser.mjs && node --test tests/blocks-browser.mjs",
     "docs": "node scripts/generate-readme.ts",
     "docs:check": "pnpm run docs && git diff --exit-code -- README.md",
     "repo:check": "node scripts/check-repo.ts",
@@ -93,7 +93,11 @@
   "devDependencies": {
     "@eslint/js": "^9.39.5",
     "@kubohiroya/turbowarp-algorithm-trace": "0.2.0",
+    "@kubohiroya/turbowarp-events": "0.0.1",
     "@kubohiroya/turbowarp-extension-manifest": "^0.10.2",
+    "@kubohiroya/turbowarp-named-functions": "0.29.1",
+    "@kubohiroya/turbowarp-named-values": "0.10.0",
+    "@kubohiroya/turbowarp-plus-editor-test-runtime": "0.3.6",
     "@kubohiroya/vite-plugin-turbowarp-extension": "^1.0.2",
     "@types/node": "^24.19.2",
     "assemblyscript": "0.27.31",

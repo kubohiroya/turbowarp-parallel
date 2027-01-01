@@ -1,5 +1,6 @@
 import type { ScratchApi } from './runtime-api.js';
 import { type TracePort } from './metrics.js';
+import { TaskBlocks } from './tasks/blocks.js';
 type Args = Record<string, unknown>;
 interface Util {
     thread: object;
@@ -7,7 +8,7 @@ interface Util {
         id: string;
     };
 }
-export declare class ParallelExtension {
+export declare class ParallelExtension extends TaskBlocks {
     private scratch;
     private jobs;
     private ids;
@@ -44,9 +45,21 @@ export declare class ParallelExtension {
                 } | {
                     type: string;
                     defaultValue: number;
+                } | {
+                    type: string;
+                    defaultValue: number;
                 };
             };
         }[];
+        menus: {
+            [k: string]: {
+                acceptReporters: boolean;
+                items: string | {
+                    value: string;
+                    text: string;
+                }[];
+            };
+        };
     };
     available(a: Args): "yes" | "WebGPU unavailable" | "probe on run" | "WebAssembly unavailable" | "Worker unavailable" | "unsupported";
     cores(): number;
