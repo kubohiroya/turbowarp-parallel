@@ -8,3 +8,4 @@ minimumReleaseAgeExclude:
   - '@kubohiroya/turbowarp-events@0.0.1'
   - '@kubohiroya/turbowarp-named-values@0.10.0'
   - '@kubohiroya/turbowarp-arrays@0.1.0'
+  - '@kubohiroya/turbowarp-extension-tools@0.1.2'

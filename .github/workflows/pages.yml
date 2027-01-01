@@ -8,7 +8,9 @@ on:
       - 'samples/**'
       - 'dist/**'
       - 'src/block-definitions.json'
-      - 'scripts/build-samples.mjs'
+      - 'package.json'
+      - 'pnpm-lock.yaml'
+      - 'extension-tools.json'
       - 'scripts/prepare-pages.mjs'
       - '.github/workflows/pages.yml'
   workflow_dispatch:
