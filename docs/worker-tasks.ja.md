@@ -113,7 +113,7 @@ tasks.register({id: 'my-filter', source, methods: ['tiles'], uses: {tiles: {buff
 - 配列はそのまま入れれば写し、`配列データ [A] を [貸す]`・`[渡しきる]` を通せば `lend`・`move` になる。
 - `context.call(name, data, arrays)` は、写した関数だけを呼ぶ。`data` が引数になり、配列は同じ名前の引数に参照で入る。参照は関数が終わると消える。
 - 定義ブロックの中で開始した処理には、呼び出し元のスコープは見えない。
-- Named Values 0.10.0 以降の `scopes/v1` の `read` を使う。関数を呼ぶには Named Functions も必要。宣言のない処理には、どちらも要らない。
+- Named Values 0.10.0 以降の `scopes/v1` の `read` を使う。関数を呼ぶには Named Functions も必要。0.30.0 以降は `function-calls/v1` の `callResult`、それより前は `call` を使う（0.30.0 以降に対応するのは Parallel 0.5.1 から）。宣言のない処理には、どちらも要らない。
 
 ### 通知
 

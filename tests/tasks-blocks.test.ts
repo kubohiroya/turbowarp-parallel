@@ -42,7 +42,7 @@ function project(uses: TaskUses = {}, scope: Record<string, unknown> = {}) {
     blocks.startTask({TASK: 'a/b', DATA: '{}', EVENT: 'e', ...given}, util);
     return started.at(-1)!;
   };
-  return {blocks, util, start, started, arrays, sendAndWait, contexts, call, read, error: () => blocks.lastTaskError({}, util),
+  return {runtime, blocks, util, start, started, arrays, sendAndWait, contexts, call, read, error: () => blocks.lastTaskError({}, util),
     notices: () => sendAndWait.mock.calls.map(([, notice]) => notice)};
 }
 const tick = () => new Promise((resolve) => setTimeout(resolve));
@@ -71,6 +71,23 @@ it('asks the scopes only for what the task declares', async () => {
   expect(made.call).toHaveBeenCalledWith('{"$function":"f"}', {n: 1, row: {$array: expect.any(String)}}, 'cat');
   expect(made.arrays.count).toBe(0);
   await expect(hooks.onCall!('secret', {}, {}, {})).rejects.toThrow('did not declare');
+});
+
+it('calls functions of Named Functions 0.30.0 or newer, which has callResult in place of call', async () => {
+  const made = project({functions: ['draw']}, {draw: {$function: 'f'}});
+  const {hooks} = made.start();
+  const calls = made.runtime[key('named-functions/function-calls')] as object;
+  const callResult = vi.fn<(callee: string, args: unknown, targetId: string) => Promise<object>>(async () => ({ok: true, value: 'new'}));
+  Object.assign(calls, {call: undefined, callResult});
+  expect(await hooks.onCall!('draw', {n: 1}, {}, {})).toBe('new');
+  expect(callResult).toHaveBeenCalledExactlyOnceWith('{"$function":"f"}', {n: 1}, 'cat');
+
+  callResult.mockResolvedValueOnce({ok: false, code: 'CALL_FAILED', message: 'A block failed.'});
+  await expect(hooks.onCall!('draw', {}, {row: new Uint8Array(4)}, {})).rejects.toThrow('A block failed.');
+  expect(made.arrays.count).toBe(0);
+
+  Object.assign(calls, {callResult: undefined});
+  await expect(hooks.onCall!('draw', {}, {}, {})).rejects.toThrow('offers no way to call');
 });
 
 it.each([

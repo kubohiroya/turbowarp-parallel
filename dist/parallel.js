@@ -2900,6 +2900,16 @@ var eventsOf = port("@kubohiroya/turbowarp-events/events/v1");
 var symbolsOf = port("@kubohiroya/turbowarp-named-values/symbols/v1");
 var scopesOf = port("@kubohiroya/turbowarp-named-values/scopes/v1");
 var functionsOf = port("@kubohiroya/turbowarp-named-functions/function-calls/v1");
+/** Calls a function in the way that the loaded version offers, and rejects if it gives no answer. */
+async function callFunction(calls, callee, args, targetId) {
+	if (calls.callResult) {
+		const result = await calls.callResult(callee, args, targetId);
+		if (!result.ok) throw new Error(result.message);
+		return result.value;
+	}
+	if (!calls.call) throw new TaskError("UNAVAILABLE", "This version of TurboWarp Named Functions offers no way to call a function.");
+	return calls.call(callee, args, targetId);
+}
 // src/tasks/blocks.ts
 /** Not empty, since a loaded block shows nothing for an empty value. Events have a colon in theirs. */
 var NO_EVENT = "none";
@@ -3179,7 +3189,7 @@ var TaskBlocks = class {
 		if (Object.keys(arrays).length && data !== void 0 && !isObject) throw new TaskError("INVALID_INPUT", "Together with arrays, the arguments must be an object.");
 		const refs = this.adoptAll(record, arrays, shapes);
 		try {
-			return await calls.call(callee, Object.keys(refs).length ? {
+			return await callFunction(calls, callee, Object.keys(refs).length ? {
 				...data,
 				...refs
 			} : data ?? {}, record.targetId);

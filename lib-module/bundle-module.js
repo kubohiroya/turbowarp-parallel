@@ -2430,6 +2430,15 @@ var eventsOf = port("@kubohiroya/turbowarp-events/events/v1");
 var symbolsOf = port("@kubohiroya/turbowarp-named-values/symbols/v1");
 var scopesOf = port("@kubohiroya/turbowarp-named-values/scopes/v1");
 var functionsOf = port("@kubohiroya/turbowarp-named-functions/function-calls/v1");
+async function callFunction(calls, callee, args, targetId) {
+  if (calls.callResult) {
+    const result = await calls.callResult(callee, args, targetId);
+    if (!result.ok) throw new Error(result.message);
+    return result.value;
+  }
+  if (!calls.call) throw new TaskError("UNAVAILABLE", "This version of TurboWarp Named Functions offers no way to call a function.");
+  return calls.call(callee, args, targetId);
+}
 
 // src/tasks/blocks.ts
 var NO_EVENT = "none";
@@ -2681,7 +2690,7 @@ var TaskBlocks = class {
     }
     const refs = this.adoptAll(record, arrays, shapes);
     try {
-      return await calls.call(callee, Object.keys(refs).length ? { ...data, ...refs } : data ?? {}, record.targetId);
+      return await callFunction(calls, callee, Object.keys(refs).length ? { ...data, ...refs } : data ?? {}, record.targetId);
     } finally {
       this.releaseAll(refs);
     }

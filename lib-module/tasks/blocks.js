@@ -1,7 +1,7 @@
 import { installArrays } from '@kubohiroya/turbowarp-arrays/port';
 import { WORKER_TASKS_PORT } from './port.js';
 import { codeOf, messageOf, TaskError } from './protocol.js';
-import { eventsOf, functionsOf, scopesOf, symbolsOf } from './providers.js';
+import { callFunction, eventsOf, functionsOf, scopesOf, symbolsOf } from './providers.js';
 import { shapeOf } from './runner.js';
 /** Not empty, since a loaded block shows nothing for an empty value. Events have a colon in theirs. */
 const NO_EVENT = 'none';
@@ -258,7 +258,7 @@ export class TaskBlocks {
         }
         const refs = this.adoptAll(record, arrays, shapes);
         try {
-            return await calls.call(callee, Object.keys(refs).length ? { ...data, ...refs } : data ?? {}, record.targetId);
+            return await callFunction(calls, callee, Object.keys(refs).length ? { ...data, ...refs } : data ?? {}, record.targetId);
         }
         finally {
             this.releaseAll(refs);
