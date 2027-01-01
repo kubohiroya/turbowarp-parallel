@@ -1,1 +1,1 @@
-Edit compare/project.json and compare/backdrop.svg. Run pnpm run build and pnpm run samples:build. See ../README.md for instructions.
+Edit project.json and the pictures in the directory of the sample. Run pnpm run build and pnpm run samples:build. See ../README.md for instructions.

@@ -1,2 +1,9 @@
 import source from './builtin-source.js';
-export const builtinModule = { id: 'parallel', source, methods: ['mandelbrot', 'average'] };
+const pixels = { buffers: ['pixels'] }, numbers = { buffers: ['numbers'] };
+/** They share one script. As modules of their own, they could move to other extensions under the same names. */
+export const builtinModules = [
+    { id: 'parallel', source, methods: ['mandelbrot', 'average'], uses: { average: pixels } },
+    { id: 'image', source, methods: ['adjust', 'edges', 'difference', 'regions'],
+        uses: { adjust: pixels, edges: pixels, difference: { buffers: ['pixels', 'other'] }, regions: pixels } },
+    { id: 'numbers', source, methods: ['statistics', 'sort', 'spectrum'], uses: { statistics: numbers, sort: numbers, spectrum: numbers } }
+];

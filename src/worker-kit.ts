@@ -4,7 +4,7 @@ import {pack, TASK_PROTOCOL, type TaskArray, type TaskHost, type TaskWorkerApi} 
 
 export {runTask} from './tasks/context.js';
 export type {Task, TaskContext, TaskInput, TaskOutput, Tasks} from './tasks/context.js';
-export type {RunResponse, TaskArray, TaskArrays, TaskHost} from './tasks/protocol.js';
+export type {RunResponse, TaskArray, TaskArrays, TaskHost, TaskShapes} from './tasks/protocol.js';
 
 /** Keeps the names of the tasks for the type checker. */
 export const defineTasks = <T extends Tasks>(tasks: T): T => tasks;

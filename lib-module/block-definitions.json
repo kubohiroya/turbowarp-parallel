@@ -264,6 +264,251 @@
                     "defaultValue": 20
                 }
             }
+        },
+        {
+            "opcode": "startTask",
+            "blockType": "COMMAND",
+            "text": "start task [TASK] with [DATA] notify [EVENT]",
+            "ja": "処理を開始 [TASK] 設定 [DATA] 通知先 [EVENT]",
+            "description": "Runs a registered task in a Worker and goes on at once. The settings are JSON. Progress, partial results and the end arrive as notices, by an event of Named Values that the extension Events receives. Arrays and functions that the task declares come from the scopes around the block, by name.",
+            "arguments": {
+                "TASK": {
+                    "type": "STRING",
+                    "defaultValue": "parallel/mandelbrot",
+                    "menu": "tasks"
+                },
+                "DATA": {
+                    "type": "STRING",
+                    "defaultValue": "{\"params\":{\"width\":320,\"height\":240,\"iterations\":256}}"
+                },
+                "EVENT": {
+                    "type": "STRING",
+                    "defaultValue": "none",
+                    "menu": "taskEvents"
+                }
+            }
+        },
+        {
+            "opcode": "promiseTask",
+            "blockType": "REPORTER",
+            "text": "start task [TASK] with [DATA]",
+            "ja": "処理を開始 [TASK] 設定 [DATA]",
+            "description": "Starts a task and returns a reference for the block \"await\" of Named Functions. It gives the task, its data and its arrays, or the error.",
+            "arguments": {
+                "TASK": {
+                    "type": "STRING",
+                    "defaultValue": "parallel/mandelbrot",
+                    "menu": "tasks"
+                },
+                "DATA": {
+                    "type": "STRING",
+                    "defaultValue": "{\"params\":{\"width\":320,\"height\":240,\"iterations\":256}}"
+                }
+            }
+        },
+        {
+            "opcode": "passArray",
+            "blockType": "REPORTER",
+            "text": "[MODE] array [ARRAY]",
+            "ja": "配列データ [ARRAY] を [MODE]",
+            "description": "Put this into a scope variable to give an array to a task without a copy. A lent array comes back when the task ends. An array that is handed over cannot be used any more. Without this block the task gets a copy.",
+            "arguments": {
+                "ARRAY": {
+                    "type": "STRING",
+                    "defaultValue": ""
+                },
+                "MODE": {
+                    "type": "STRING",
+                    "defaultValue": "lend",
+                    "menu": "passModes"
+                }
+            }
+        },
+        {
+            "opcode": "lastTask",
+            "blockType": "REPORTER",
+            "text": "last started task",
+            "ja": "最後に開始した処理",
+            "description": "The task that this script started last. Empty if the start failed.",
+            "arguments": {}
+        },
+        {
+            "opcode": "taskInfo",
+            "blockType": "REPORTER",
+            "text": "[INFO] of task [TASK]",
+            "ja": "処理 [TASK] の [INFO]",
+            "description": "The state is queued, running, done, failed or cancelled.",
+            "arguments": {
+                "TASK": {
+                    "type": "STRING",
+                    "defaultValue": ""
+                },
+                "INFO": {
+                    "type": "STRING",
+                    "defaultValue": "state",
+                    "menu": "taskInfo"
+                }
+            }
+        },
+        {
+            "opcode": "taskArray",
+            "blockType": "REPORTER",
+            "text": "array [NAME] in result of task [TASK]",
+            "ja": "処理 [TASK] の結果の配列 [NAME]",
+            "description": "An array of a task that is done. It stays until it is deleted or the project stops.",
+            "arguments": {
+                "TASK": {
+                    "type": "STRING",
+                    "defaultValue": ""
+                },
+                "NAME": {
+                    "type": "STRING",
+                    "defaultValue": "rgba"
+                }
+            }
+        },
+        {
+            "opcode": "waitTask",
+            "blockType": "COMMAND",
+            "text": "wait until task [TASK] ends",
+            "ja": "処理 [TASK] が終わるまで待つ",
+            "description": "Goes on when the task is done, failed or cancelled.",
+            "arguments": {
+                "TASK": {
+                    "type": "STRING",
+                    "defaultValue": ""
+                }
+            }
+        },
+        {
+            "opcode": "cancelTask",
+            "blockType": "COMMAND",
+            "text": "cancel task [TASK]",
+            "ja": "処理 [TASK] を取り消す",
+            "description": "Does nothing for a task that has ended.",
+            "arguments": {
+                "TASK": {
+                    "type": "STRING",
+                    "defaultValue": ""
+                }
+            }
+        },
+        {
+            "opcode": "notice",
+            "blockType": "REPORTER",
+            "text": "[INFO] of notice",
+            "ja": "通知の [INFO]",
+            "description": "For a script below \"when event arrives\" of Events. The kind is progress, done, failed, cancelled, or a name that the task chose, such as band.",
+            "arguments": {
+                "INFO": {
+                    "type": "STRING",
+                    "defaultValue": "kind",
+                    "menu": "noticeInfo"
+                }
+            }
+        },
+        {
+            "opcode": "noticeData",
+            "blockType": "REPORTER",
+            "text": "data [NAME] of notice",
+            "ja": "通知のデータ [NAME]",
+            "description": "One item of the data. Without a name, all data as JSON.",
+            "arguments": {
+                "NAME": {
+                    "type": "STRING",
+                    "defaultValue": "start"
+                }
+            }
+        },
+        {
+            "opcode": "noticeArray",
+            "blockType": "REPORTER",
+            "text": "array [NAME] of notice",
+            "ja": "通知の配列 [NAME]",
+            "description": "The array of a partial result is deleted when all receiving scripts have ended. Copy it with TurboWarp Arrays to keep it.",
+            "arguments": {
+                "NAME": {
+                    "type": "STRING",
+                    "defaultValue": "rgba"
+                }
+            }
+        },
+        {
+            "opcode": "lastTaskError",
+            "blockType": "REPORTER",
+            "text": "last task error",
+            "ja": "処理の最後のエラー",
+            "description": "Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success.",
+            "arguments": {}
         }
-    ]
+    ],
+    "menus": {
+        "tasks": {
+            "acceptReporters": true,
+            "items": "taskMenu"
+        },
+        "taskEvents": {
+            "acceptReporters": true,
+            "items": "taskEventMenu"
+        },
+        "passModes": {
+            "acceptReporters": false,
+            "items": [
+                {
+                    "text": "lend",
+                    "value": "lend"
+                },
+                {
+                    "text": "hand over",
+                    "value": "move"
+                }
+            ]
+        },
+        "taskInfo": {
+            "acceptReporters": false,
+            "items": [
+                {
+                    "text": "state",
+                    "value": "state"
+                },
+                {
+                    "text": "progress (%)",
+                    "value": "progress"
+                },
+                {
+                    "text": "time (ms)",
+                    "value": "time"
+                },
+                {
+                    "text": "result",
+                    "value": "result"
+                },
+                {
+                    "text": "error",
+                    "value": "error"
+                }
+            ]
+        },
+        "noticeInfo": {
+            "acceptReporters": false,
+            "items": [
+                {
+                    "text": "kind",
+                    "value": "kind"
+                },
+                {
+                    "text": "task",
+                    "value": "task"
+                },
+                {
+                    "text": "progress (%)",
+                    "value": "progress"
+                },
+                {
+                    "text": "error",
+                    "value": "error"
+                }
+            ]
+        }
+    }
 }

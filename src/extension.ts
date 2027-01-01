@@ -11,6 +11,8 @@ import { WasmKernel } from './wasm.js';
 import { renderGPU } from './gpu.js';
 import { observe } from './viewer.js';
 import { installWorkerTasks } from './tasks/port.js';
+import { TaskBlocks } from './tasks/blocks.js';
+import { isJapanese, japaneseMenuTexts } from './japanese-labels.js';
 
 type Args = Record<string, unknown>;
 interface Util {
@@ -43,7 +45,7 @@ type Job = {
   metrics: Metrics;
   done: Promise<void>;
 };
-export class ParallelExtension {
+export class ParallelExtension extends TaskBlocks {
   private jobs = new Map<number, Job>();
   private ids = new WeakMap<object, number>();
   private events = new WeakMap<object, number>();
@@ -56,6 +58,7 @@ export class ParallelExtension {
   private port?: TracePort | undefined;
   private threads = new WeakMap<object, string>();
   constructor(private scratch: ScratchApi) {
+    super(scratch);
     this.runtime = (scratch as ScratchApi & { vm?: { runtime: Runtime } }).vm?.runtime;
     for (const name of ['PROJECT_STOP_ALL', 'PROJECT_LOADED', 'RUNTIME_DISPOSED'])
       this.runtime?.on?.(name, () => this.reset());
@@ -106,6 +109,7 @@ export class ParallelExtension {
   }
 
   reset() {
+    this.resetTasks();
     this.experiment?.abort();
     for (const j of this.jobs.values()) {
       j.pool.cancel();
@@ -121,6 +125,9 @@ export class ParallelExtension {
     this.ids = new WeakMap();
   }
   getInfo() {
+    const japanese = isJapanese(this.scratch.translate);
+    const label = (b: { text: string; ja?: string }) => (japanese ? b.ja : undefined) ?? this.scratch.translate(b.text);
+    this.registerEventMenu();
     return {
       id: config.id,
       name: this.scratch.translate(definitions.extensionName),
@@ -130,7 +137,7 @@ export class ParallelExtension {
         opcode: b.opcode,
         blockType:
           b.blockType === 'HAT' ? 'event' : this.scratch.BlockType[b.blockType as keyof ScratchApi['BlockType']],
-        text: this.scratch.translate(b.text),
+        text: label(b),
         isEdgeActivated: false,
         shouldRestartExistingThreads: false,
         arguments: Object.fromEntries(
@@ -140,6 +147,17 @@ export class ParallelExtension {
           ]),
         ),
       })),
+      menus: Object.fromEntries(
+        Object.entries(definitions.menus).map(([name, { acceptReporters, items }]) => [
+          name,
+          {
+            acceptReporters,
+            items: typeof items === 'string' ? items : items.map(({ text, value }) => ({
+              value, text: (japanese ? japaneseMenuTexts[text] : undefined) ?? this.scratch.translate(text),
+            })),
+          },
+        ]),
+      ),
     };
   }
   available(a: Args) {

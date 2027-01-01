@@ -17,13 +17,34 @@ After Pages deployment: [open in TurboWarp Plus Editor](https://kubohiroya.githu
 
 Use a browser that permits Blob Workers. No external Worker URL, runtime compilation of user text or remote data collection. The extension needs unsandboxed VM events and a canvas overlay. Main blocks the UI until completion. Use small inputs first. A failed Worker job reports its error and never silently changes the mode. Keep at most 16 jobs, 8 active Workers, 1024×1024 pixels per image and 4096 iterations. Earlier completed jobs may be evicted. Stop clears the jobs and overlay.
 
+## Blocks for tasks in Workers
+
+Blocks can run the tasks that extensions have registered, and receive progress and partial results by events. Arrays and functions are given to a task as variables of a `scope` block. Three samples show how:
+
+- [line-drawing.sb3](samples/line-drawing.sb3) turns a picture into a line drawing.
+- [count-by-color.sb3](samples/count-by-color.sb3) counts the red balls and marks each of them.
+- [draw-and-blur.sb3](samples/draw-and-blur.sb3) draws a Mandelbrot set while it is computed, then blurs it.
+
+| Task | What it does |
+|---|---|
+| `image/adjust` | Changes brightness and contrast, or makes a picture gray, black and white, or negative |
+| `image/edges` | Draws the outlines of a picture |
+| `image/difference` | Marks where two pictures differ, and says how much |
+| `image/regions` | Finds connected regions of a color, with their places and sizes |
+| `numbers/statistics` | Gives the median, quartiles, standard deviation and a histogram |
+| `numbers/sort` | Sorts numbers, or the rows of a table by a column |
+| `numbers/spectrum` | Gives the strength of each frequency in a wave |
+| `parallel/average`, `parallel/mandelbrot` | Blurs a picture, draws a Mandelbrot set |
+
+The [settings and results](docs/worker-tasks.ja.md#用意している処理) are listed in Japanese. Blocks that make, read and show arrays are in [TurboWarp Arrays](https://github.com/kubohiroya/turbowarp-arrays). Notices need [Events](https://github.com/kubohiroya/turbowarp-events). Arrays and functions are given with [Named Values](https://github.com/kubohiroya/turbowarp-named-values) 0.10.0 or later.
+
 ## Use from other extensions
 
 Other extensions can register their own JavaScript or Wasm tasks and run them in Workers, with progress and partial results on the way and arrays that are transferred instead of copied. See the [design and usage, in Japanese](docs/worker-tasks.ja.md).
 
 ## Development
 
-Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.4.0.
+Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.5.0.
 
 See [measurement and event contract](docs/metrics.md) and [third-party notices](docs/NOTICES.txt). License MPL-2.0.
 
@@ -238,5 +259,129 @@ Compile a bounded brightness program and compare reference and Worker outputs. I
 | Opcode | `computeCompare` |
 | `PIXELS` | String, default: `[0,64,128,255]` |
 | `DELTA` | Number, default: `20` |
+
+### `start task [TASK] with [DATA] notify [EVENT]`
+
+Runs a registered task in a Worker and goes on at once. The settings are JSON. Progress, partial results and the end arrive as notices, by an event of Named Values that the extension Events receives. Arrays and functions that the task declares come from the scopes around the block, by name.
+
+| Property | Value |
+|---|---|
+| Type | Command |
+| Opcode | `startTask` |
+| `TASK` | String, default: `parallel/mandelbrot` |
+| `DATA` | String, default: `{"params":{"width":320,"height":240,"iterations":256}}` |
+| `EVENT` | String, default: `none` |
+
+### `start task [TASK] with [DATA]`
+
+Starts a task and returns a reference for the block "await" of Named Functions. It gives the task, its data and its arrays, or the error.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `promiseTask` |
+| `TASK` | String, default: `parallel/mandelbrot` |
+| `DATA` | String, default: `{"params":{"width":320,"height":240,"iterations":256}}` |
+
+### `[MODE] array [ARRAY]`
+
+Put this into a scope variable to give an array to a task without a copy. A lent array comes back when the task ends. An array that is handed over cannot be used any more. Without this block the task gets a copy.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `passArray` |
+| `ARRAY` | String, default: `` |
+| `MODE` | String, default: `lend` |
+
+### `last started task`
+
+The task that this script started last. Empty if the start failed.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `lastTask` |
+
+### `[INFO] of task [TASK]`
+
+The state is queued, running, done, failed or cancelled.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `taskInfo` |
+| `TASK` | String, default: `` |
+| `INFO` | String, default: `state` |
+
+### `array [NAME] in result of task [TASK]`
+
+An array of a task that is done. It stays until it is deleted or the project stops.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `taskArray` |
+| `TASK` | String, default: `` |
+| `NAME` | String, default: `rgba` |
+
+### `wait until task [TASK] ends`
+
+Goes on when the task is done, failed or cancelled.
+
+| Property | Value |
+|---|---|
+| Type | Command |
+| Opcode | `waitTask` |
+| `TASK` | String, default: `` |
+
+### `cancel task [TASK]`
+
+Does nothing for a task that has ended.
+
+| Property | Value |
+|---|---|
+| Type | Command |
+| Opcode | `cancelTask` |
+| `TASK` | String, default: `` |
+
+### `[INFO] of notice`
+
+For a script below "when event arrives" of Events. The kind is progress, done, failed, cancelled, or a name that the task chose, such as band.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `notice` |
+| `INFO` | String, default: `kind` |
+
+### `data [NAME] of notice`
+
+One item of the data. Without a name, all data as JSON.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `noticeData` |
+| `NAME` | String, default: `start` |
+
+### `array [NAME] of notice`
+
+The array of a partial result is deleted when all receiving scripts have ended. Copy it with TurboWarp Arrays to keep it.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `noticeArray` |
+| `NAME` | String, default: `rgba` |
+
+### `last task error`
+
+Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success.
+
+| Property | Value |
+|---|---|
+| Type | Reporter |
+| Opcode | `lastTaskError` |
 
 <!-- END GENERATED BLOCKS -->

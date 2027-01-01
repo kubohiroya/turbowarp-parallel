@@ -7,7 +7,7 @@ export const MAX_POST_BYTES = 64 * 1024 * 1024;
  * Runs one task against a host. A Worker reaches its host through Comlink; on the main thread the host can be
  * a plain object, so the same task can be compared and tested without a Worker.
  */
-export async function runTask(tasks, { method, data, arrays, lent }, host, signal, prepare = pack) {
+export async function runTask(tasks, { method, data, arrays, shapes = {}, lent }, host, signal, prepare = pack) {
     const borrowed = lent.map((name) => ({ name, array: arrays[name], bytes: arrays[name].byteLength }));
     // The task may have sent a borrowed array elsewhere. Then it cannot be given back.
     const returned = () => Object.fromEntries(borrowed.filter(({ array, bytes }) => array.byteLength === bytes).map(({ name, array }) => [name, array]));
@@ -17,9 +17,9 @@ export async function runTask(tasks, { method, data, arrays, lent }, host, signa
         if (!task)
             throw new Error(`There is no task ${method}.`);
         signal.throwIfAborted();
-        const output = await task({ data, arrays }, sending.context) ?? {};
+        const output = await task({ data, arrays, shapes }, sending.context) ?? {};
         await sending.finish();
-        return { ok: true, data: output.data, arrays: { ...returned(), ...output.arrays } };
+        return { ok: true, data: output.data, arrays: { ...returned(), ...output.arrays }, shapes: output.shapes };
     }
     catch (error) {
         return { ok: false, message: messageOf(error), arrays: returned() };
@@ -55,25 +55,25 @@ function connect(host, signal, prepare) {
             else
                 held = [done, total];
         },
-        post(name, data, arrays) {
+        post(name, data, arrays, shapes) {
             const packed = prepare(arrays);
             if (posts >= MAX_POSTS || (posts > 0 && postBytes + packed.bytes > MAX_POST_BYTES)) {
                 throw new TaskError('LIMIT', 'Too much was posted at once. Use emit, which waits.');
             }
             posts++;
             postBytes += packed.bytes;
-            oneWay(() => host.post(name, data, packed.arrays), () => {
+            oneWay(() => host.post(name, data, packed.arrays, shapes), () => {
                 posts--;
                 postBytes -= packed.bytes;
             });
         },
-        async emit(name, data, arrays) {
+        async emit(name, data, arrays, shapes) {
             signal.throwIfAborted();
-            await unlessAborted(send(() => host.emit(name, data, prepare(arrays).arrays)), signal);
+            await unlessAborted(send(() => host.emit(name, data, prepare(arrays).arrays, shapes)), signal);
         },
-        async call(name, data, arrays) {
+        async call(name, data, arrays, shapes) {
             signal.throwIfAborted();
-            return unlessAborted(send(() => host.call(name, data, prepare(arrays).arrays)), signal);
+            return unlessAborted(send(() => host.call(name, data, prepare(arrays).arrays, shapes)), signal);
         }
     };
     return {
