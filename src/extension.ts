@@ -10,6 +10,7 @@ import { Metrics, median, ratio, type TracePort } from './metrics.js';
 import { WasmKernel } from './wasm.js';
 import { renderGPU } from './gpu.js';
 import { observe } from './viewer.js';
+import { installWorkerTasks } from './tasks/port.js';
 
 type Args = Record<string, unknown>;
 interface Util {
@@ -58,6 +59,7 @@ export class ParallelExtension {
     this.runtime = (scratch as ScratchApi & { vm?: { runtime: Runtime } }).vm?.runtime;
     for (const name of ['PROJECT_STOP_ALL', 'PROJECT_LOADED', 'RUNTIME_DISPOSED'])
       this.runtime?.on?.(name, () => this.reset());
+    if (this.runtime) installWorkerTasks(this.runtime);
   }
   connectTrace(port?: TracePort) {
     this.port = port;

@@ -7,6 +7,6 @@
     "types": [],
     "noEmit": false
   },
-  "include": ["src/bundle-module.ts"],
+  "include": ["src/bundle-module.ts", "src/worker-kit.ts"],
   "exclude": ["tests", "scripts", "node_modules"]
 }

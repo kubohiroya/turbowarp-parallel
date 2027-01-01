@@ -23,6 +23,10 @@ Workerを使えない場合は error を読み、main または yield を明示�
 
 [全15単元](https://kubohiroya.github.io/turbowarp-plus-guides-parallel/talk-lessons/)で手順を確認できます。submit の MODE に wasm-main、wasm-static、wasm-dynamic、gpu を指定し、inspect または panel で実行の記録を表示します。[WebGPUの精度と制約](docs/webgpu.ja.md)
 
+## 拡張から使う
+
+ほかの拡張は、自分の JS や Wasm の処理を登録し、Worker で動かせます。進捗や途中結果のコールバックと、配列のコピーなしの受け渡しにも対応します。[設計と使い方](docs/worker-tasks.ja.md)
+
 ## 発展実習
 
 [配列の分割と結合](https://kubohiroya.github.io/turbowarp-parallel/arrays.html)・[ブラウザー実習](https://kubohiroya.github.io/turbowarp-parallel/lab.html)・[計算ブロックの仕様](docs/compute.ja.md)

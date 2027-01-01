@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-parallel",
-  "version": "0.3.0",
+  "version": "0.4.0",
   "description": "Explore JS, Wasm and WebGPU scheduling, Worker communication and task timelines in TurboWarp.",
   "author": {
     "name": "Hiroya Kubo",
@@ -60,6 +60,10 @@
     "./bundle-module": {
       "types": "./lib-module/bundle-module.d.ts",
       "import": "./lib-module/bundle-module.js"
+    },
+    "./worker-kit": {
+      "types": "./lib-module/worker-kit.d.ts",
+      "import": "./lib-module/worker-kit.js"
     }
   },
   "engines": {
@@ -69,9 +73,10 @@
     "dev": "node scripts/worker.mjs && vite build --watch --mode development",
     "typecheck": "tsc --noEmit",
     "build": "node scripts/worker.mjs && vite build && pnpm run build:module",
-    "build:module": "tsc -p tsconfig.module.json && esbuild src/bundle-module.ts --bundle --format=esm --outfile=lib-module/bundle-module.js",
+    "build:module": "tsc -p tsconfig.module.json && esbuild src/bundle-module.ts --bundle --format=esm --outfile=lib-module/bundle-module.js && esbuild src/worker-kit.ts --bundle --format=esm --outfile=lib-module/worker-kit.js",
     "lint": "eslint src tests scripts vite.config.ts eslint.config.ts",
     "test": "vitest run",
+    "test:browser": "node tests/tasks-browser.mjs",
     "docs": "node scripts/generate-readme.ts",
     "docs:check": "pnpm run docs && git diff --exit-code -- README.md",
     "repo:check": "node scripts/check-repo.ts",
@@ -96,6 +101,7 @@
     "esbuild": "0.25.12",
     "eslint": "^9.39.5",
     "jiti": "^2.7.0",
+    "playwright": "^1.66.1",
     "typescript": "^5.9.3",
     "typescript-eslint": "^8.72.0",
     "vite": "^8.3.5",
