@@ -1,1 +1,1 @@
-export declare function makeWorker(): Worker;
+export declare function makeWorker(code?: string): Worker;

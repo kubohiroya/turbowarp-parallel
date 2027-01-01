@@ -30,6 +30,9 @@ for (const name of ['Scratch', 'window', 'document']) {
   Object.defineProperty(globalThis, name, {get() { throw Error('Unexpected global: ' + name); }});
 }
 const {createExtension, bundleModuleMetadata} = await import('${metadata.name}/bundle-module');
+const {defineTasks, runTask} = await import('${metadata.name}/worker-kit');
+const tasks = defineTasks({double: ({data}) => ({data: 2 * data})});
+assert.equal((await runTask(tasks, {method: 'double', data: 2, arrays: {}, lent: []}, {}, new AbortController().signal)).data, 4);
 const registrations = [];
 const scratch = {
   extensions: {unsandboxed: true, register: instance => registrations.push(instance)},
@@ -57,6 +60,12 @@ assert.equal(JSON.parse(readFileSync(require.resolve('${metadata.name}/package.j
   await writeFile(path.join(temporary, 'consumer.ts'), `
 import {createExtension, bundleModuleMetadata, type ScratchApi,
   type TurboWarpExtension, type ExtensionModuleMetadata} from '${metadata.name}/bundle-module';
+import {exposeTasks, type Tasks} from '${metadata.name}/worker-kit';
+import type {TaskOutcome, WorkerTasksPort} from '${metadata.name}/bundle-module';
+declare const tasks: Tasks, port: WorkerTasksPort;
+exposeTasks(tasks);
+const outcome: Promise<TaskOutcome> = port.submit({task: 'parallel/average'}).done;
+void outcome;
 declare const host: ScratchApi;
 const instance: TurboWarpExtension = createExtension(host);
 const metadata: ExtensionModuleMetadata = bundleModuleMetadata;

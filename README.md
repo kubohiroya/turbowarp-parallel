@@ -17,9 +17,13 @@ After Pages deployment: [open in TurboWarp Plus Editor](https://kubohiroya.githu
 
 Use a browser that permits Blob Workers. No external Worker URL, runtime compilation of user text or remote data collection. The extension needs unsandboxed VM events and a canvas overlay. Main blocks the UI until completion. Use small inputs first. A failed Worker job reports its error and never silently changes the mode. Keep at most 16 jobs, 8 active Workers, 1024×1024 pixels per image and 4096 iterations. Earlier completed jobs may be evicted. Stop clears the jobs and overlay.
 
+## Use from other extensions
+
+Other extensions can register their own JavaScript or Wasm tasks and run them in Workers, with progress and partial results on the way and arrays that are transferred instead of copied. See the [design and usage, in Japanese](docs/worker-tasks.ja.md).
+
 ## Development
 
-Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.3.0.
+Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.4.0.
 
 See [measurement and event contract](docs/metrics.md) and [third-party notices](docs/NOTICES.txt). License MPL-2.0.
 

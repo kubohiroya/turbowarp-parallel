@@ -8,6 +8,7 @@ import { Metrics, median, ratio } from './metrics.js';
 import { WasmKernel } from './wasm.js';
 import { renderGPU } from './gpu.js';
 import { observe } from './viewer.js';
+import { installWorkerTasks } from './tasks/port.js';
 export class ParallelExtension {
     constructor(scratch) {
         this.scratch = scratch;
@@ -20,6 +21,8 @@ export class ParallelExtension {
         this.runtime = scratch.vm?.runtime;
         for (const name of ['PROJECT_STOP_ALL', 'PROJECT_LOADED', 'RUNTIME_DISPOSED'])
             this.runtime?.on?.(name, () => this.reset());
+        if (this.runtime)
+            installWorkerTasks(this.runtime);
     }
     connectTrace(port) {
         this.port = port;
