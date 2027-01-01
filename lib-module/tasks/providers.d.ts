@@ -35,7 +35,17 @@ interface ScopesPort {
 }
 interface FunctionCallsPort {
     resolve(callee: string, targetId: string): object | undefined;
-    call(callee: string, args: unknown, targetId: string): Promise<unknown>;
+    /** Since Named Functions 0.30.0. Does not reject. */
+    callResult?(callee: string, args: unknown, targetId: string): Promise<{
+        ok: true;
+        value: unknown;
+    } | {
+        ok: false;
+        code: string;
+        message: string;
+    }>;
+    /** Until 0.29.1. */
+    call?(callee: string, args: unknown, targetId: string): Promise<unknown>;
     adopt?(promise: Promise<unknown>): {
         $promise: string;
     };
@@ -49,4 +59,6 @@ export declare const eventsOf: (runtime: object | undefined) => EventsPort | und
 export declare const symbolsOf: (runtime: object | undefined) => SymbolsPort | undefined;
 export declare const scopesOf: (runtime: object | undefined) => ScopesPort | undefined;
 export declare const functionsOf: (runtime: object | undefined) => FunctionCallsPort | undefined;
+/** Calls a function in the way that the loaded version offers, and rejects if it gives no answer. */
+export declare function callFunction(calls: FunctionCallsPort, callee: string, args: unknown, targetId: string): Promise<unknown>;
 export {};
