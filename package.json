@@ -116,5 +116,8 @@
       "schemaVersion": 1,
       "resources": []
     }
+  },
+  "dependencies": {
+    "@kubohiroya/turbowarp-arrays": "^0.1.0"
   }
 }

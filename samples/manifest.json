@@ -18,9 +18,33 @@
       "title": "Draw while computing, then blur",
       "extensions": {
         "kubohiroyanamedvalues": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-named-values@0.10.0/dist/turbowarp-named-values.js",
-        "kubohiroyaevents": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-events@0.0.1/dist/turbowarp-events.js"
+        "kubohiroyaevents": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-events@0.0.1/dist/turbowarp-events.js",
+        "kubohiroyaarrays": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-arrays@0.1.0/dist/turbowarp-arrays.js"
       },
       "expected": {
+        "status": "done"
+      }
+    },
+    {
+      "name": "line-drawing",
+      "title": "Turn a picture into a line drawing",
+      "extensions": {
+        "kubohiroyanamedvalues": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-named-values@0.10.0/dist/turbowarp-named-values.js",
+        "kubohiroyaarrays": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-arrays@0.1.0/dist/turbowarp-arrays.js"
+      },
+      "expected": {
+        "status": "done"
+      }
+    },
+    {
+      "name": "count-by-color",
+      "title": "Count the red balls",
+      "extensions": {
+        "kubohiroyanamedvalues": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-named-values@0.10.0/dist/turbowarp-named-values.js",
+        "kubohiroyaarrays": "https://cdn.jsdelivr.net/npm/@kubohiroya/turbowarp-arrays@0.1.0/dist/turbowarp-arrays.js"
+      },
+      "expected": {
+        "red balls": "5",
         "status": "done"
       }
     }

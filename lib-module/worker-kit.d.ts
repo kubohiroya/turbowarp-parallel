@@ -2,7 +2,7 @@ import { type Tasks } from './tasks/context.js';
 import { type TaskArray } from './tasks/protocol.js';
 export { runTask } from './tasks/context.js';
 export type { Task, TaskContext, TaskInput, TaskOutput, Tasks } from './tasks/context.js';
-export type { RunResponse, TaskArray, TaskArrays, TaskHost } from './tasks/protocol.js';
+export type { RunResponse, TaskArray, TaskArrays, TaskHost, TaskShapes } from './tasks/protocol.js';
 /** Keeps the names of the tasks for the type checker. */
 export declare const defineTasks: <T extends Tasks>(tasks: T) => T;
 /** Where requests come from. Comlink is bundled, so its own type is not available to users of this module. */

@@ -1,0 +1,956 @@
+{
+  "targets": [
+    {
+      "isStage": true,
+      "name": "Stage",
+      "variables": {
+        "red balls": [
+          "red balls",
+          ""
+        ],
+        "status": [
+          "status",
+          ""
+        ],
+        "picture": [
+          "picture",
+          ""
+        ],
+        "regions": [
+          "regions",
+          ""
+        ],
+        "row": [
+          "row",
+          ""
+        ]
+      },
+      "lists": {},
+      "broadcasts": {
+        "found": "found"
+      },
+      "blocks": {},
+      "comments": {},
+      "currentCostume": 0,
+      "sounds": [],
+      "volume": 100,
+      "costumes": [
+        {
+          "name": "backdrop",
+          "dataFormat": "svg",
+          "assetId": "",
+          "md5ext": "backdrop.svg",
+          "rotationCenterX": 240,
+          "rotationCenterY": 180
+        }
+      ],
+      "layerOrder": 0,
+      "tempo": 60,
+      "videoTransparency": 50,
+      "videoState": "off",
+      "textToSpeechLanguage": null,
+      "extensionStorage": {
+        "kubohiroyanamedvalues": {
+          "version": 1,
+          "definitions": []
+        }
+      }
+    },
+    {
+      "isStage": false,
+      "variables": {},
+      "lists": {},
+      "broadcasts": {},
+      "comments": {},
+      "currentCostume": 0,
+      "sounds": [],
+      "volume": 100,
+      "layerOrder": 1,
+      "visible": true,
+      "x": 0,
+      "y": 0,
+      "size": 100,
+      "direction": 90,
+      "draggable": false,
+      "rotationStyle": "all around",
+      "name": "Balls",
+      "costumes": [
+        {
+          "name": "balls",
+          "dataFormat": "svg",
+          "assetId": "",
+          "md5ext": "balls.svg",
+          "rotationCenterX": 120,
+          "rotationCenterY": 90
+        }
+      ],
+      "blocks": {
+        "b1": {
+          "opcode": "event_whenflagclicked",
+          "next": "b2",
+          "parent": null,
+          "inputs": {},
+          "fields": {},
+          "shadow": false,
+          "topLevel": true,
+          "x": 40,
+          "y": 40
+        },
+        "b2": {
+          "opcode": "data_setvariableto",
+          "next": "b3",
+          "parent": "b1",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "red balls",
+              "red balls"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b3": {
+          "opcode": "data_setvariableto",
+          "next": "b4",
+          "parent": "b2",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                "working"
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "status",
+              "status"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b4": {
+          "opcode": "data_setvariableto",
+          "next": "b7",
+          "parent": "b3",
+          "inputs": {
+            "VALUE": [
+              3,
+              "b5",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "picture",
+              "picture"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b5": {
+          "opcode": "kubohiroyaarrays_costume",
+          "next": null,
+          "parent": "b4",
+          "inputs": {
+            "COSTUME": [
+              1,
+              "b6"
+            ],
+            "WIDTH": [
+              1,
+              [
+                10,
+                "240"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b6": {
+          "opcode": "kubohiroyaarrays_menu_costumes",
+          "next": null,
+          "parent": "b5",
+          "inputs": {},
+          "fields": {
+            "costumes": [
+              "balls",
+              null
+            ]
+          },
+          "shadow": true,
+          "topLevel": false
+        },
+        "b7": {
+          "opcode": "kubohiroyanamedvalues_scope",
+          "next": "b13",
+          "parent": "b4",
+          "inputs": {
+            "v1": [
+              3,
+              "b8",
+              [
+                10,
+                ""
+              ]
+            ],
+            "SUBSTACK": [
+              2,
+              "b10"
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false,
+          "mutation": {
+            "tagName": "mutation",
+            "children": [],
+            "ids": "[\"v1\"]",
+            "names": "[\"pixels\"]"
+          }
+        },
+        "b8": {
+          "opcode": "kubohiroyaparallel_passArray",
+          "next": null,
+          "parent": "b7",
+          "inputs": {
+            "ARRAY": [
+              3,
+              "b9",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "MODE": [
+              "move",
+              null
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b9": {
+          "opcode": "data_variable",
+          "next": null,
+          "parent": "b8",
+          "inputs": {},
+          "fields": {
+            "VARIABLE": [
+              "picture",
+              "picture"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b10": {
+          "opcode": "kubohiroyaparallel_startTask",
+          "next": null,
+          "parent": "b7",
+          "inputs": {
+            "TASK": [
+              1,
+              "b11"
+            ],
+            "DATA": [
+              1,
+              [
+                10,
+                "{\"color\":\"#e53935\"}"
+              ]
+            ],
+            "EVENT": [
+              1,
+              "b12"
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b11": {
+          "opcode": "kubohiroyaparallel_menu_tasks",
+          "next": null,
+          "parent": "b10",
+          "inputs": {},
+          "fields": {
+            "tasks": [
+              "image/regions",
+              null
+            ]
+          },
+          "shadow": true,
+          "topLevel": false
+        },
+        "b12": {
+          "opcode": "kubohiroyaparallel_menu_taskEvents",
+          "next": null,
+          "parent": "b10",
+          "inputs": {},
+          "fields": {
+            "taskEvents": [
+              "none",
+              null
+            ]
+          },
+          "shadow": true,
+          "topLevel": false
+        },
+        "b13": {
+          "opcode": "kubohiroyaparallel_waitTask",
+          "next": "b15",
+          "parent": "b7",
+          "inputs": {
+            "TASK": [
+              3,
+              "b14",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b14": {
+          "opcode": "kubohiroyaparallel_lastTask",
+          "next": null,
+          "parent": "b13",
+          "inputs": {},
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b15": {
+          "opcode": "data_setvariableto",
+          "next": "b18",
+          "parent": "b13",
+          "inputs": {
+            "VALUE": [
+              3,
+              "b16",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "regions",
+              "regions"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b16": {
+          "opcode": "kubohiroyaparallel_taskArray",
+          "next": null,
+          "parent": "b15",
+          "inputs": {
+            "TASK": [
+              3,
+              "b17",
+              [
+                10,
+                ""
+              ]
+            ],
+            "NAME": [
+              1,
+              [
+                10,
+                "regions"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b17": {
+          "opcode": "kubohiroyaparallel_lastTask",
+          "next": null,
+          "parent": "b16",
+          "inputs": {},
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b18": {
+          "opcode": "data_setvariableto",
+          "next": "b21",
+          "parent": "b15",
+          "inputs": {
+            "VALUE": [
+              3,
+              "b19",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "red balls",
+              "red balls"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b19": {
+          "opcode": "kubohiroyaarrays_info",
+          "next": null,
+          "parent": "b18",
+          "inputs": {
+            "ARRAY": [
+              3,
+              "b20",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "INFO": [
+              "rows",
+              null
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b20": {
+          "opcode": "data_variable",
+          "next": null,
+          "parent": "b19",
+          "inputs": {},
+          "fields": {
+            "VARIABLE": [
+              "regions",
+              "regions"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b21": {
+          "opcode": "event_broadcastandwait",
+          "next": "b22",
+          "parent": "b18",
+          "inputs": {
+            "BROADCAST_INPUT": [
+              1,
+              [
+                11,
+                "found",
+                "found"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b22": {
+          "opcode": "data_setvariableto",
+          "next": null,
+          "parent": "b21",
+          "inputs": {
+            "VALUE": [
+              3,
+              "b23",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "status",
+              "status"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b23": {
+          "opcode": "kubohiroyaparallel_taskInfo",
+          "next": null,
+          "parent": "b22",
+          "inputs": {
+            "TASK": [
+              3,
+              "b24",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {
+            "INFO": [
+              "state",
+              null
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b24": {
+          "opcode": "kubohiroyaparallel_lastTask",
+          "next": null,
+          "parent": "b23",
+          "inputs": {},
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        }
+      }
+    },
+    {
+      "isStage": false,
+      "variables": {},
+      "lists": {},
+      "broadcasts": {},
+      "comments": {},
+      "currentCostume": 0,
+      "sounds": [],
+      "volume": 100,
+      "layerOrder": 2,
+      "visible": false,
+      "x": 0,
+      "y": 0,
+      "size": 100,
+      "direction": 90,
+      "draggable": false,
+      "rotationStyle": "all around",
+      "name": "Mark",
+      "costumes": [
+        {
+          "name": "mark",
+          "dataFormat": "svg",
+          "assetId": "",
+          "md5ext": "mark.svg",
+          "rotationCenterX": 10,
+          "rotationCenterY": 10
+        }
+      ],
+      "blocks": {
+        "b1": {
+          "opcode": "event_whenbroadcastreceived",
+          "next": "b2",
+          "parent": null,
+          "inputs": {},
+          "fields": {
+            "BROADCAST_OPTION": [
+              "found",
+              "found"
+            ]
+          },
+          "shadow": false,
+          "topLevel": true,
+          "x": 40,
+          "y": 40
+        },
+        "b2": {
+          "opcode": "data_setvariableto",
+          "next": "b3",
+          "parent": "b1",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                "0"
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "row",
+              "row"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b3": {
+          "opcode": "control_repeat",
+          "next": null,
+          "parent": "b2",
+          "inputs": {
+            "TIMES": [
+              3,
+              "b4",
+              [
+                10,
+                ""
+              ]
+            ],
+            "SUBSTACK": [
+              2,
+              "b5"
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b4": {
+          "opcode": "data_variable",
+          "next": null,
+          "parent": "b3",
+          "inputs": {},
+          "fields": {
+            "VARIABLE": [
+              "red balls",
+              "red balls"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b5": {
+          "opcode": "motion_gotoxy",
+          "next": "b14",
+          "parent": "b3",
+          "inputs": {
+            "X": [
+              3,
+              "b6",
+              [
+                10,
+                ""
+              ]
+            ],
+            "Y": [
+              3,
+              "b10",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b6": {
+          "opcode": "operator_subtract",
+          "next": null,
+          "parent": "b5",
+          "inputs": {
+            "NUM1": [
+              3,
+              "b7",
+              [
+                10,
+                ""
+              ]
+            ],
+            "NUM2": [
+              1,
+              [
+                10,
+                "119.5"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b7": {
+          "opcode": "kubohiroyaarrays_at",
+          "next": null,
+          "parent": "b6",
+          "inputs": {
+            "ARRAY": [
+              3,
+              "b8",
+              [
+                10,
+                ""
+              ]
+            ],
+            "ROW": [
+              3,
+              "b9",
+              [
+                10,
+                ""
+              ]
+            ],
+            "COLUMN": [
+              1,
+              [
+                10,
+                "0"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b8": {
+          "opcode": "data_variable",
+          "next": null,
+          "parent": "b7",
+          "inputs": {},
+          "fields": {
+            "VARIABLE": [
+              "regions",
+              "regions"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b9": {
+          "opcode": "data_variable",
+          "next": null,
+          "parent": "b7",
+          "inputs": {},
+          "fields": {
+            "VARIABLE": [
+              "row",
+              "row"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b10": {
+          "opcode": "operator_subtract",
+          "next": null,
+          "parent": "b5",
+          "inputs": {
+            "NUM1": [
+              1,
+              [
+                10,
+                "89.5"
+              ]
+            ],
+            "NUM2": [
+              3,
+              "b11",
+              [
+                10,
+                ""
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b11": {
+          "opcode": "kubohiroyaarrays_at",
+          "next": null,
+          "parent": "b10",
+          "inputs": {
+            "ARRAY": [
+              3,
+              "b12",
+              [
+                10,
+                ""
+              ]
+            ],
+            "ROW": [
+              3,
+              "b13",
+              [
+                10,
+                ""
+              ]
+            ],
+            "COLUMN": [
+              1,
+              [
+                10,
+                "1"
+              ]
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b12": {
+          "opcode": "data_variable",
+          "next": null,
+          "parent": "b11",
+          "inputs": {},
+          "fields": {
+            "VARIABLE": [
+              "regions",
+              "regions"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b13": {
+          "opcode": "data_variable",
+          "next": null,
+          "parent": "b11",
+          "inputs": {},
+          "fields": {
+            "VARIABLE": [
+              "row",
+              "row"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b14": {
+          "opcode": "control_create_clone_of",
+          "next": "b16",
+          "parent": "b5",
+          "inputs": {
+            "CLONE_OPTION": [
+              1,
+              "b15"
+            ]
+          },
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        },
+        "b15": {
+          "opcode": "control_create_clone_of_menu",
+          "next": null,
+          "parent": "b14",
+          "inputs": {},
+          "fields": {
+            "CLONE_OPTION": [
+              "_myself_",
+              null
+            ]
+          },
+          "shadow": true,
+          "topLevel": false
+        },
+        "b16": {
+          "opcode": "data_changevariableby",
+          "next": null,
+          "parent": "b14",
+          "inputs": {
+            "VALUE": [
+              1,
+              [
+                10,
+                "1"
+              ]
+            ]
+          },
+          "fields": {
+            "VARIABLE": [
+              "row",
+              "row"
+            ]
+          },
+          "shadow": false,
+          "topLevel": false
+        },
+        "b17": {
+          "opcode": "control_start_as_clone",
+          "next": "b18",
+          "parent": null,
+          "inputs": {},
+          "fields": {},
+          "shadow": false,
+          "topLevel": true,
+          "x": 40,
+          "y": 460
+        },
+        "b18": {
+          "opcode": "looks_show",
+          "next": null,
+          "parent": "b17",
+          "inputs": {},
+          "fields": {},
+          "shadow": false,
+          "topLevel": false
+        }
+      }
+    }
+  ],
+  "monitors": [
+    {
+      "id": "red balls",
+      "mode": "default",
+      "opcode": "data_variable",
+      "params": {
+        "VARIABLE": "red balls"
+      },
+      "spriteName": null,
+      "value": "",
+      "width": 0,
+      "height": 0,
+      "x": 5,
+      "y": 5,
+      "visible": true,
+      "sliderMin": 0,
+      "sliderMax": 100,
+      "isDiscrete": true
+    },
+    {
+      "id": "status",
+      "mode": "default",
+      "opcode": "data_variable",
+      "params": {
+        "VARIABLE": "status"
+      },
+      "spriteName": null,
+      "value": "",
+      "width": 0,
+      "height": 0,
+      "x": 5,
+      "y": 32,
+      "visible": true,
+      "sliderMin": 0,
+      "sliderMax": 100,
+      "isDiscrete": true
+    }
+  ],
+  "extensions": [],
+  "meta": {
+    "semver": "3.0.0",
+    "vm": "0.2.0",
+    "agent": "TurboWarp Plus sample projects"
+  }
+}

@@ -9,18 +9,6 @@ The above copyright notice and this permission notice shall be included in all c
 
 THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY, FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM, OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 */
-import {integer} from '../kernel.js';
-import type {TaskArray} from './protocol.js';
-
-export function checkImage(pixels: TaskArray | undefined, width: number, height: number, times: number): asserts pixels is Uint8ClampedArray<ArrayBuffer> {
-  integer(width, 1, 4096, 'width');
-  integer(height, 1, 4096, 'height');
-  integer(times, 0, 10000, 'times');
-  if (!(pixels instanceof Uint8ClampedArray) || pixels.length !== width * height * 4) {
-    throw new RangeError('pixels must be a Uint8ClampedArray with four numbers for each pixel');
-  }
-}
-
 /** Replaces every pixel by the mean of its 3×3 neighbourhood, several times. The edge stays as it is. */
 export function average(pixels: Uint8ClampedArray<ArrayBuffer>, width: number, height: number, times: number,
   progress: (done: number) => void): Uint8ClampedArray<ArrayBuffer> {

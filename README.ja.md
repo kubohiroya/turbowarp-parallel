@@ -27,7 +27,15 @@ Workerを使えない場合は error を読み、main または yield を明示�
 
 拡張が登録した処理を Worker で動かし、進みや途中結果をイベントで受け取れます。配列や関数は、`スコープ` ブロックの変数で渡します。
 
-[draw-and-blur.sb3](samples/draw-and-blur.sb3) は、マンデルブロ集合を計算しながら描き、終わった画像をぼかします。[Named Values](https://github.com/kubohiroya/turbowarp-named-values) 0.10.0 以降と [Events](https://github.com/kubohiroya/turbowarp-events) を使います。[使い方](docs/worker-tasks.ja.md#作品のブロック)
+| サンプル | 内容 |
+|---|---|
+| [line-drawing.sb3](samples/line-drawing.sb3) | 写真を線画にする |
+| [count-by-color.sb3](samples/count-by-color.sb3) | 赤い玉を数えて、1つずつ印を付ける |
+| [draw-and-blur.sb3](samples/draw-and-blur.sb3) | マンデルブロ集合を計算しながら描き、終わった画像をぼかす |
+
+画像の明るさ・白黒・輪郭・違い・色のかたまり、数の中央値・並べ替え・周波数を調べる処理が入っています。[処理の一覧](docs/worker-tasks.ja.md#用意している処理)
+
+配列を作る・読む・表示するには [TurboWarp Arrays](https://github.com/kubohiroya/turbowarp-arrays) を使います。通知には [Events](https://github.com/kubohiroya/turbowarp-events) も、配列や関数を渡すには [Named Values](https://github.com/kubohiroya/turbowarp-named-values) 0.10.0 以降も必要です。[使い方](docs/worker-tasks.ja.md#作品のブロック)
 
 ## 拡張から使う
 

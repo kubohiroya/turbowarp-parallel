@@ -1,5 +1,5 @@
+import { type ArrayRef } from '@kubohiroya/turbowarp-arrays/port';
 import type { ScratchApi } from '../runtime-api.js';
-import type { BufferRef } from './buffers.js';
 type Args = Record<string, unknown>;
 interface Util {
     thread: object & {
@@ -16,7 +16,7 @@ export interface TaskNotice {
     readonly task: string;
     readonly progress: number;
     readonly data?: unknown;
-    readonly arrays: Readonly<Record<string, BufferRef>>;
+    readonly arrays: Readonly<Record<string, ArrayRef>>;
     readonly error: string;
 }
 /** The blocks that run registered tasks. Every public method but `resetTasks` and the menus is a block. */
@@ -26,7 +26,6 @@ export declare class TaskBlocks {
     private readonly startedBy;
     private readonly taskErrors;
     private readonly notices;
-    private readonly image;
     private readonly vm;
     private taskCount;
     constructor(api: ScratchApi);
@@ -52,12 +51,6 @@ export declare class TaskBlocks {
     notice({ INFO }: Args, util: Util): unknown;
     noticeData({ NAME }: Args, util: Util): unknown;
     noticeArray({ NAME }: Args, util: Util): string;
-    makeArray({ NUMBERS, TYPE }: Args, util: Util): string;
-    arrayItem({ ARRAY, INDEX }: Args, util: Util): unknown;
-    arrayLength({ ARRAY }: Args, util: Util): number | '';
-    copyArray({ ARRAY }: Args, util: Util): string;
-    deleteArray({ ARRAY }: Args, util: Util): void;
-    showArray({ ARRAY, WIDTH, TOP }: Args, util: Util): void;
     private begin;
     /** The values now, from the scopes around the block. A task never gets a variable that it did not declare. */
     private fromScopes;
@@ -74,10 +67,10 @@ export declare class TaskBlocks {
     private get runtimeOfTasks();
     private tasksPort;
     private needTasks;
+    private needArrays;
     private recordOf;
     private noticeOf;
     private needNotice;
-    private read;
     private refOf;
     private text;
     private attempt;

@@ -1,7 +1,9 @@
 import {describe, expect, it, vi} from 'vitest';
 import {assemble, render} from '../src/kernel.js';
-import {builtinModule} from '../src/tasks/builtin.js';
+import {builtinModules} from '../src/tasks/builtin.js';
 import {builtinTasks} from '../src/tasks/builtin-tasks.js';
+import {imageTasks} from '../src/tasks/image-tasks.js';
+import {numberTasks} from '../src/tasks/number-tasks.js';
 import {installWorkerTasks, WORKER_TASKS_PORT} from '../src/tasks/port.js';
 import type {TaskRunner} from '../src/tasks/runner.js';
 import {runTask, type TaskArrays, type TaskHost} from '../src/worker-kit.js';
@@ -14,7 +16,9 @@ const run = (method: string, data: unknown, arrays: TaskArrays = {}, to = host()
 
 describe('built-in tasks on the main thread', () => {
   it('lists every task', () => {
-    expect(builtinModule.methods).toEqual(Object.keys(builtinTasks));
+    expect(builtinModules.map(({id, methods}) => [id, methods])).toEqual([
+      ['parallel', Object.keys(builtinTasks)], ['image', Object.keys(imageTasks)], ['numbers', Object.keys(numberTasks)]
+    ]);
   });
 
   it.each(['js', 'wasm'])('computes the same picture in bands with %s', async (engine) => {
@@ -55,17 +59,18 @@ describe('built-in tasks on the main thread', () => {
 
 describe('the port on the runtime', () => {
   it('is installed once and follows the project', () => {
-    const listeners = new Map<string, (target?: {id: string}) => void>();
-    const runtime = {on: (event: string, listener: (target?: {id: string}) => void) => listeners.set(event, listener)};
-    const runner = {register: vi.fn(), has: vi.fn(), submit: vi.fn(), reset: vi.fn(), releaseOwner: vi.fn(), buffers: {}};
+    const listeners = new Map<string, ((target?: {id: string}) => void)[]>();
+    const runtime = {on: (event: string, listener: (target?: {id: string}) => void) => listeners.set(event, [...listeners.get(event) ?? [], listener])};
+    const say = (event: string, target?: {id: string}) => listeners.get(event)!.forEach((listener) => listener(target));
+    const runner = {register: vi.fn(), has: vi.fn(), submit: vi.fn(), reset: vi.fn(), releaseOwner: vi.fn()};
     const port = installWorkerTasks(runtime, runner as unknown as TaskRunner);
     expect(installWorkerTasks(runtime)).toBe(port);
-    expect(runner.register).toHaveBeenCalledWith(builtinModule);
-    listeners.get('targetWasRemoved')!({id: 'clone'});
+    expect(runner.register.mock.calls).toEqual(builtinModules.map((module) => [module]));
+    say('targetWasRemoved', {id: 'clone'});
     expect(runner.releaseOwner).toHaveBeenCalledWith('clone');
-    listeners.get('PROJECT_STOP_ALL')!();
+    say('PROJECT_STOP_ALL');
     expect(runner.reset).toHaveBeenCalledOnce();
-    listeners.get('RUNTIME_DISPOSED')!();
+    say('RUNTIME_DISPOSED');
     expect(runner.reset).toHaveBeenCalledTimes(2);
     // The VM goes on with another project and the same extensions.
     expect(Reflect.get(runtime, WORKER_TASKS_PORT)).toBe(port);

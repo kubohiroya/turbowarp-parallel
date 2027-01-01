@@ -45,9 +45,6 @@ export declare class ParallelExtension extends TaskBlocks {
                 } | {
                     type: string;
                     defaultValue: number;
-                } | {
-                    type: string;
-                    defaultValue: number;
                 };
             };
         }[];

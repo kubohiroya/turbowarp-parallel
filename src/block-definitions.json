@@ -283,7 +283,7 @@
         },
         "EVENT": {
           "type": "STRING",
-          "defaultValue": "",
+          "defaultValue": "none",
           "menu": "taskEvents"
         }
       }
@@ -425,7 +425,7 @@
       "blockType": "REPORTER",
       "text": "array [NAME] of notice",
       "ja": "通知の配列 [NAME]",
-      "description": "The array of a partial result is deleted when all receiving scripts have ended. Copy it to keep it.",
+      "description": "The array of a partial result is deleted when all receiving scripts have ended. Copy it with TurboWarp Arrays to keep it.",
       "arguments": {
         "NAME": {
           "type": "STRING",
@@ -434,106 +434,11 @@
       }
     },
     {
-      "opcode": "makeArray",
-      "blockType": "REPORTER",
-      "text": "array of [NUMBERS] as [TYPE]",
-      "ja": "[NUMBERS] から [TYPE] の配列データを作る",
-      "description": "Makes an array from a JSON list and returns a reference to it.",
-      "arguments": {
-        "NUMBERS": {
-          "type": "STRING",
-          "defaultValue": "[1,2,3]"
-        },
-        "TYPE": {
-          "type": "STRING",
-          "defaultValue": "f64",
-          "menu": "arrayTypes"
-        }
-      }
-    },
-    {
-      "opcode": "arrayItem",
-      "blockType": "REPORTER",
-      "text": "number [INDEX] (from 0) of array [ARRAY]",
-      "ja": "配列データ [ARRAY] の [INDEX] 番（0から）",
-      "description": "Empty if the array is lent or there is no such number. The error says why.",
-      "arguments": {
-        "ARRAY": {
-          "type": "STRING",
-          "defaultValue": ""
-        },
-        "INDEX": {
-          "type": "NUMBER",
-          "defaultValue": 0
-        }
-      }
-    },
-    {
-      "opcode": "arrayLength",
-      "blockType": "REPORTER",
-      "text": "length of array [ARRAY]",
-      "ja": "配列データ [ARRAY] の長さ",
-      "description": "How many numbers the array has.",
-      "arguments": {
-        "ARRAY": {
-          "type": "STRING",
-          "defaultValue": ""
-        }
-      }
-    },
-    {
-      "opcode": "copyArray",
-      "blockType": "REPORTER",
-      "text": "copy of array [ARRAY]",
-      "ja": "配列データ [ARRAY] を写す",
-      "description": "A new array with the same numbers.",
-      "arguments": {
-        "ARRAY": {
-          "type": "STRING",
-          "defaultValue": ""
-        }
-      }
-    },
-    {
-      "opcode": "deleteArray",
-      "blockType": "COMMAND",
-      "text": "delete array [ARRAY]",
-      "ja": "配列データ [ARRAY] を消す",
-      "description": "Frees the memory. All arrays together can take 256 MiB.",
-      "arguments": {
-        "ARRAY": {
-          "type": "STRING",
-          "defaultValue": ""
-        }
-      }
-    },
-    {
-      "opcode": "showArray",
-      "blockType": "COMMAND",
-      "text": "show array [ARRAY] as image with width [WIDTH] from row [TOP]",
-      "ja": "配列データ [ARRAY] を幅 [WIDTH] の画像として 上から [TOP] 行目に表示",
-      "description": "Draws RGBA rows behind the sprites, as wide as the stage. Row 0 is the top. Stop removes the image.",
-      "arguments": {
-        "ARRAY": {
-          "type": "STRING",
-          "defaultValue": ""
-        },
-        "WIDTH": {
-          "type": "NUMBER",
-          "defaultValue": 320
-        },
-        "TOP": {
-          "type": "NUMBER",
-          "defaultValue": 0
-        }
-      }
-    },
-    {
       "opcode": "lastTaskError",
       "blockType": "REPORTER",
       "text": "last task error",
       "ja": "処理の最後のエラー",
-      "description": "Why the last block of a task or an array failed in this script. It starts with a code such as LENT. Empty after a success.",
+      "description": "Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success.",
       "arguments": {}
     }
   ],
@@ -602,47 +507,6 @@
         {
           "text": "error",
           "value": "error"
-        }
-      ]
-    },
-    "arrayTypes": {
-      "acceptReporters": true,
-      "items": [
-        {
-          "text": "f64 number",
-          "value": "f64"
-        },
-        {
-          "text": "f32",
-          "value": "f32"
-        },
-        {
-          "text": "i32",
-          "value": "i32"
-        },
-        {
-          "text": "u32",
-          "value": "u32"
-        },
-        {
-          "text": "i16",
-          "value": "i16"
-        },
-        {
-          "text": "u16",
-          "value": "u16"
-        },
-        {
-          "text": "i8",
-          "value": "i8"
-        },
-        {
-          "text": "u8",
-          "value": "u8"
-        },
-        {
-          "text": "u8 color 0–255",
-          "value": "color"
         }
       ]
     }

@@ -1,2 +1,3 @@
 import type { WorkerModule } from './runner.js';
-export declare const builtinModule: WorkerModule;
+/** They share one script. As modules of their own, they could move to other extensions under the same names. */
+export declare const builtinModules: readonly WorkerModule[];

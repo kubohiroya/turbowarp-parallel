@@ -40,30 +40,6 @@
       ]
     },
     {
-      "opcode": "arrayItem",
-      "blockType": "REPORTER",
-      "arguments": [
-        {
-          "id": "ARRAY",
-          "type": "STRING"
-        },
-        {
-          "id": "INDEX",
-          "type": "NUMBER"
-        }
-      ]
-    },
-    {
-      "opcode": "arrayLength",
-      "blockType": "REPORTER",
-      "arguments": [
-        {
-          "id": "ARRAY",
-          "type": "STRING"
-        }
-      ]
-    },
-    {
       "opcode": "available",
       "blockType": "REPORTER",
       "arguments": [
@@ -103,29 +79,9 @@
       ]
     },
     {
-      "opcode": "copyArray",
-      "blockType": "REPORTER",
-      "arguments": [
-        {
-          "id": "ARRAY",
-          "type": "STRING"
-        }
-      ]
-    },
-    {
       "opcode": "cores",
       "blockType": "REPORTER",
       "arguments": []
-    },
-    {
-      "opcode": "deleteArray",
-      "blockType": "COMMAND",
-      "arguments": [
-        {
-          "id": "ARRAY",
-          "type": "STRING"
-        }
-      ]
     },
     {
       "opcode": "eventJob",
@@ -166,21 +122,6 @@
       "opcode": "lastTaskError",
       "blockType": "REPORTER",
       "arguments": []
-    },
-    {
-      "opcode": "makeArray",
-      "blockType": "REPORTER",
-      "arguments": [
-        {
-          "id": "NUMBERS",
-          "type": "STRING"
-        },
-        {
-          "id": "TYPE",
-          "type": "STRING",
-          "menu": "arrayTypes"
-        }
-      ]
     },
     {
       "opcode": "metric",
@@ -292,24 +233,6 @@
         {
           "id": "ID",
           "type": "STRING"
-        }
-      ]
-    },
-    {
-      "opcode": "showArray",
-      "blockType": "COMMAND",
-      "arguments": [
-        {
-          "id": "ARRAY",
-          "type": "STRING"
-        },
-        {
-          "id": "TOP",
-          "type": "NUMBER"
-        },
-        {
-          "id": "WIDTH",
-          "type": "NUMBER"
         }
       ]
     },
@@ -445,10 +368,6 @@
     }
   ],
   "menus": [
-    {
-      "id": "arrayTypes",
-      "acceptReporters": true
-    },
     {
       "id": "noticeInfo",
       "acceptReporters": false

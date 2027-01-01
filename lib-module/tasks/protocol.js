@@ -30,4 +30,9 @@ export function isTaskArray(value) {
 export function isWhole({ buffer, byteLength }) {
     return buffer instanceof ArrayBuffer && buffer.byteLength === byteLength;
 }
+/** The code of an error of a task or an array. By its form, since each extension carries a class of its own. */
+export function codeOf(error) {
+    const code = error instanceof Error ? Reflect.get(error, 'code') : undefined;
+    return typeof code === 'string' ? code : undefined;
+}
 export const messageOf = (error) => error instanceof Error ? error.message : String(error);

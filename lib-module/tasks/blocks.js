@@ -1,15 +1,14 @@
+import { installArrays } from '@kubohiroya/turbowarp-arrays/port';
 import { WORKER_TASKS_PORT } from './port.js';
-import { messageOf, TaskError } from './protocol.js';
+import { codeOf, messageOf, TaskError } from './protocol.js';
 import { eventsOf, functionsOf, scopesOf, symbolsOf } from './providers.js';
-import { StageImage } from './stage-image.js';
+import { shapeOf } from './runner.js';
+/** Not empty, since a loaded block shows nothing for an empty value. Events have a colon in theirs. */
+const NO_EVENT = 'none';
 const RESERVED = new Set(['progress', 'done', 'failed', 'cancelled']);
 /** Tasks that the blocks can still ask about. */
 const MAX_RECORDS = 256;
 const RETRY_MS = 50;
-const ARRAY_TYPES = {
-    f64: Float64Array, f32: Float32Array, i32: Int32Array, u32: Uint32Array,
-    i16: Int16Array, u16: Uint16Array, i8: Int8Array, u8: Uint8Array, color: Uint8ClampedArray
-};
 /** The blocks that run registered tasks. Every public method but `resetTasks` and the menus is a block. */
 export class TaskBlocks {
     constructor(api) {
@@ -18,7 +17,6 @@ export class TaskBlocks {
         this.startedBy = new WeakMap();
         this.taskErrors = new WeakMap();
         this.notices = new WeakSet();
-        this.image = new StageImage();
         this.taskCount = 0;
         this.vm = api.vm;
     }
@@ -26,7 +24,6 @@ export class TaskBlocks {
         for (const record of this.taskRecords.values())
             record.silent = true;
         this.taskRecords.clear();
-        this.image.clear();
     }
     // Menus
     registerEventMenu() {
@@ -42,12 +39,12 @@ export class TaskBlocks {
     taskEventMenu() {
         this.registerEventMenu();
         const target = this.vm?.editingTarget ?? this.runtimeOfTasks?.getEditingTarget?.();
-        const none = { text: /^ja\b/iu.test(this.api.translate.language ?? '') ? 'なし' : 'none', value: '' };
+        const none = { text: /^ja\b/iu.test(this.api.translate.language ?? '') ? 'なし' : 'none', value: NO_EVENT };
         return [none, ...(target ? symbolsOf(this.runtimeOfTasks)?.menuItems?.(target.id, 'event') ?? [] : [])];
     }
     // Tasks
     startTask(args, util) {
-        this.attempt(util, undefined, () => void this.begin(args, util, this.text(args.EVENT)));
+        this.attempt(util, undefined, () => void this.begin(args, util, this.text(args.EVENT) === NO_EVENT ? '' : this.text(args.EVENT)));
     }
     promiseTask(args, util) {
         return this.attempt(util, '', () => {
@@ -66,7 +63,7 @@ export class TaskBlocks {
         return this.attempt(util, '', () => {
             const ref = this.refOf(ARRAY);
             // Says so here, and not only when a task is started with it.
-            this.needTasks().buffers.read(ref);
+            this.needArrays().read(ref);
             return JSON.stringify({ ...ref, mode: this.text(MODE) === 'move' ? 'move' : 'lend' });
         });
     }
@@ -132,47 +129,6 @@ export class TaskBlocks {
     noticeArray({ NAME }, util) {
         return this.attempt(util, '', () => arrayIn(this.needNotice(util).arrays, this.text(NAME), 'This notice'));
     }
-    // Arrays
-    makeArray({ NUMBERS, TYPE }, util) {
-        return this.attempt(util, '', () => {
-            const type = this.text(TYPE);
-            const Kind = Object.hasOwn(ARRAY_TYPES, type) ? ARRAY_TYPES[type] : undefined;
-            if (!Kind)
-                throw new TaskError('INVALID_INPUT', `There is no type ${type}.`);
-            const given = typeof NUMBERS === 'object' ? NUMBERS : readJson(this.text(NUMBERS));
-            if (!Array.isArray(given))
-                throw new TaskError('INVALID_INPUT', 'Give a list of numbers such as [1,2,3].');
-            const numbers = given.map((value, at) => {
-                const number = typeof value === 'string' && value.trim() ? Number(value) : value;
-                if (typeof number !== 'number' || Number.isNaN(number))
-                    throw new TaskError('INVALID_INPUT', `Item ${at} is not a number.`);
-                return number;
-            });
-            return JSON.stringify(this.needTasks().buffers.adopt(Kind.from(numbers), util.target.id));
-        });
-    }
-    arrayItem({ ARRAY, INDEX }, util) {
-        return this.attempt(util, '', () => {
-            const array = this.read(ARRAY);
-            const index = Number(INDEX);
-            if (!Number.isInteger(index) || index < 0 || index >= array.length) {
-                throw new TaskError('INVALID_INPUT', `The array has the numbers 0 to ${array.length - 1}, not ${this.text(INDEX)}.`);
-            }
-            return reported(array[index]);
-        });
-    }
-    arrayLength({ ARRAY }, util) {
-        return this.attempt(util, '', () => this.read(ARRAY).length);
-    }
-    copyArray({ ARRAY }, util) {
-        return this.attempt(util, '', () => JSON.stringify(this.needTasks().buffers.adopt(this.read(ARRAY).slice(), util.target.id)));
-    }
-    deleteArray({ ARRAY }, util) {
-        this.attempt(util, undefined, () => void this.needTasks().buffers.release(this.refOf(ARRAY)));
-    }
-    showArray({ ARRAY, WIDTH, TOP }, util) {
-        this.attempt(util, undefined, () => this.image.draw(this.runtimeOfTasks ?? {}, this.read(ARRAY), Number(WIDTH), Number(TOP)));
-    }
     // Starting
     begin({ TASK, DATA }, util, event) {
         const { target, thread } = util;
@@ -192,9 +148,9 @@ export class TaskBlocks {
             last: Promise.resolve(), silent: false,
             handle: tasks.submit({ task, data, buffers, owner: target.id }, {
                 onProgress: (done, total) => this.progressed(record, done, total),
-                onPost: (name, sent, arrays) => this.pass(record, name, sent, arrays),
-                onEmit: (name, sent, arrays) => this.pass(record, name, sent, arrays),
-                onCall: (name, sent, arrays) => this.callFor(record, functions, name, sent, arrays)
+                onPost: (name, sent, arrays, shapes) => this.pass(record, name, sent, arrays, shapes),
+                onEmit: (name, sent, arrays, shapes) => this.pass(record, name, sent, arrays, shapes),
+                onCall: (name, sent, arrays, shapes) => this.callFor(record, functions, name, sent, arrays, shapes)
             })
         };
         this.remember(record);
@@ -273,7 +229,7 @@ export class TaskBlocks {
         });
     }
     /** The arrays last until all receivers are through. */
-    async pass(record, kind, data, arrays) {
+    async pass(record, kind, data, arrays, shapes) {
         if (RESERVED.has(kind))
             throw new TaskError('INVALID_INPUT', `A task cannot use the name ${kind} for its own notices.`);
         if (!record.channel)
@@ -283,7 +239,7 @@ export class TaskBlocks {
             await this.send(record, () => {
                 if (record.outcome)
                     return undefined;
-                refs = this.adoptAll(record, arrays);
+                refs = this.adoptAll(record, arrays, shapes);
                 return { kind, data, arrays: refs, error: '' };
             });
         }
@@ -291,7 +247,7 @@ export class TaskBlocks {
             this.releaseAll(refs);
         }
     }
-    async callFor(record, functions, name, data, arrays) {
+    async callFor(record, functions, name, data, arrays, shapes) {
         const callee = functions.get(name);
         const calls = functionsOf(this.runtimeOfTasks);
         if (!callee || !calls)
@@ -300,7 +256,7 @@ export class TaskBlocks {
         if (Object.keys(arrays).length && data !== undefined && !isObject) {
             throw new TaskError('INVALID_INPUT', 'Together with arrays, the arguments must be an object.');
         }
-        const refs = this.adoptAll(record, arrays);
+        const refs = this.adoptAll(record, arrays, shapes);
         try {
             return await calls.call(callee, Object.keys(refs).length ? { ...data, ...refs } : data ?? {}, record.targetId);
         }
@@ -332,11 +288,12 @@ export class TaskBlocks {
         record.last = sent.catch(() => undefined);
         return sent;
     }
-    adoptAll(record, arrays) {
+    adoptAll(record, arrays, shapes) {
         const refs = {};
         try {
-            for (const [name, array] of Object.entries(arrays))
-                refs[name] = this.needTasks().buffers.adopt(array, record.targetId);
+            for (const [name, array] of Object.entries(arrays)) {
+                refs[name] = this.needArrays().adopt(array, { owner: record.targetId, shape: shapeOf(shapes, name) });
+            }
         }
         catch (error) {
             this.releaseAll(refs);
@@ -346,7 +303,7 @@ export class TaskBlocks {
     }
     releaseAll(refs) {
         for (const ref of Object.values(refs))
-            this.tasksPort()?.buffers.release(ref);
+            this.needArrays().release(ref);
     }
     // Reading arguments
     get runtimeOfTasks() {
@@ -361,6 +318,10 @@ export class TaskBlocks {
         if (!port)
             throw new TaskError('UNAVAILABLE', 'Tasks cannot run without the VM.');
         return port;
+    }
+    needArrays() {
+        this.needTasks();
+        return installArrays(this.runtimeOfTasks);
     }
     recordOf(task) {
         const record = this.taskRecords.get(this.text(task));
@@ -378,9 +339,6 @@ export class TaskBlocks {
             throw new TaskError('NOT_FOUND', 'This script does not handle a notice of a task.');
         return notice;
     }
-    read(value) {
-        return this.needTasks().buffers.read(this.refOf(value));
-    }
     refOf(value, name = 'The value') {
         let given = value;
         if (typeof value === 'string')
@@ -388,10 +346,10 @@ export class TaskBlocks {
                 given = JSON.parse(value);
             }
             catch { /* Reported below. */ }
-        const { $buffer, mode } = (typeof given === 'object' && given !== null ? given : {});
-        if (typeof $buffer !== 'string')
-            throw new TaskError('INVALID_INPUT', `${name} is not an array of a task.`);
-        return { $buffer, ...(mode === 'move' || mode === 'lend' ? { mode } : {}) };
+        const { $array, mode } = (typeof given === 'object' && given !== null ? given : {});
+        if (typeof $array !== 'string')
+            throw new TaskError('INVALID_INPUT', `${name} is not an array.`);
+        return { $array, ...(mode === 'move' || mode === 'lend' ? { mode } : {}) };
     }
     text(value) {
         return this.api.Cast.toString(value);
@@ -429,7 +387,7 @@ function arrayIn(arrays, name, where) {
     return JSON.stringify(arrays[name]);
 }
 /** Starts with the code, which stays the same when the words change. */
-const textOf = (error) => `${error instanceof TaskError ? error.code : 'INVALID_INPUT'}: ${messageOf(error)}`;
+const textOf = (error) => `${codeOf(error) ?? 'INVALID_INPUT'}: ${messageOf(error)}`;
 /** As a block can report it. */
 function reported(value) {
     if (value === undefined || value === null)

@@ -19,7 +19,24 @@ Use a browser that permits Blob Workers. No external Worker URL, runtime compila
 
 ## Blocks for tasks in Workers
 
-Blocks can run the tasks that extensions have registered, and receive progress and partial results by events. Arrays and functions are given to a task as variables of a `scope` block. [draw-and-blur.sb3](samples/draw-and-blur.sb3) draws a Mandelbrot set while it is computed, then blurs it. It needs [Named Values](https://github.com/kubohiroya/turbowarp-named-values) 0.10.0 or later and [Events](https://github.com/kubohiroya/turbowarp-events).
+Blocks can run the tasks that extensions have registered, and receive progress and partial results by events. Arrays and functions are given to a task as variables of a `scope` block. Three samples show how:
+
+- [line-drawing.sb3](samples/line-drawing.sb3) turns a picture into a line drawing.
+- [count-by-color.sb3](samples/count-by-color.sb3) counts the red balls and marks each of them.
+- [draw-and-blur.sb3](samples/draw-and-blur.sb3) draws a Mandelbrot set while it is computed, then blurs it.
+
+| Task | What it does |
+|---|---|
+| `image/adjust` | Changes brightness and contrast, or makes a picture gray, black and white, or negative |
+| `image/edges` | Draws the outlines of a picture |
+| `image/difference` | Marks where two pictures differ, and says how much |
+| `image/regions` | Finds connected regions of a color, with their places and sizes |
+| `numbers/statistics` | Gives the median, quartiles, standard deviation and a histogram |
+| `numbers/sort` | Sorts numbers, or the rows of a table by a column |
+| `numbers/spectrum` | Gives the strength of each frequency in a wave |
+| `parallel/average`, `parallel/mandelbrot` | Blurs a picture, draws a Mandelbrot set |
+
+The [settings and results](docs/worker-tasks.ja.md#用意している処理) are listed in Japanese. Blocks that make, read and show arrays are in [TurboWarp Arrays](https://github.com/kubohiroya/turbowarp-arrays). Notices need [Events](https://github.com/kubohiroya/turbowarp-events). Arrays and functions are given with [Named Values](https://github.com/kubohiroya/turbowarp-named-values) 0.10.0 or later.
 
 ## Use from other extensions
 
@@ -253,7 +270,7 @@ Runs a registered task in a Worker and goes on at once. The settings are JSON. P
 | Opcode | `startTask` |
 | `TASK` | String, default: `parallel/mandelbrot` |
 | `DATA` | String, default: `{"params":{"width":320,"height":240,"iterations":256}}` |
-| `EVENT` | String, default: `` |
+| `EVENT` | String, default: `none` |
 
 ### `start task [TASK] with [DATA]`
 
@@ -350,7 +367,7 @@ One item of the data. Without a name, all data as JSON.
 
 ### `array [NAME] of notice`
 
-The array of a partial result is deleted when all receiving scripts have ended. Copy it to keep it.
+The array of a partial result is deleted when all receiving scripts have ended. Copy it with TurboWarp Arrays to keep it.
 
 | Property | Value |
 |---|---|
@@ -358,73 +375,9 @@ The array of a partial result is deleted when all receiving scripts have ended. 
 | Opcode | `noticeArray` |
 | `NAME` | String, default: `rgba` |
 
-### `array of [NUMBERS] as [TYPE]`
-
-Makes an array from a JSON list and returns a reference to it.
-
-| Property | Value |
-|---|---|
-| Type | Reporter |
-| Opcode | `makeArray` |
-| `NUMBERS` | String, default: `[1,2,3]` |
-| `TYPE` | String, default: `f64` |
-
-### `number [INDEX] (from 0) of array [ARRAY]`
-
-Empty if the array is lent or there is no such number. The error says why.
-
-| Property | Value |
-|---|---|
-| Type | Reporter |
-| Opcode | `arrayItem` |
-| `ARRAY` | String, default: `` |
-| `INDEX` | Number, default: `0` |
-
-### `length of array [ARRAY]`
-
-How many numbers the array has.
-
-| Property | Value |
-|---|---|
-| Type | Reporter |
-| Opcode | `arrayLength` |
-| `ARRAY` | String, default: `` |
-
-### `copy of array [ARRAY]`
-
-A new array with the same numbers.
-
-| Property | Value |
-|---|---|
-| Type | Reporter |
-| Opcode | `copyArray` |
-| `ARRAY` | String, default: `` |
-
-### `delete array [ARRAY]`
-
-Frees the memory. All arrays together can take 256 MiB.
-
-| Property | Value |
-|---|---|
-| Type | Command |
-| Opcode | `deleteArray` |
-| `ARRAY` | String, default: `` |
-
-### `show array [ARRAY] as image with width [WIDTH] from row [TOP]`
-
-Draws RGBA rows behind the sprites, as wide as the stage. Row 0 is the top. Stop removes the image.
-
-| Property | Value |
-|---|---|
-| Type | Command |
-| Opcode | `showArray` |
-| `ARRAY` | String, default: `` |
-| `WIDTH` | Number, default: `320` |
-| `TOP` | Number, default: `0` |
-
 ### `last task error`
 
-Why the last block of a task or an array failed in this script. It starts with a code such as LENT. Empty after a success.
+Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success.
 
 | Property | Value |
 |---|---|

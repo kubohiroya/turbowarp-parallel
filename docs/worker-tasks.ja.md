@@ -11,7 +11,7 @@ JS や Wasm で書いた処理を拡張が登録し、Worker で動かす。DOM 
 ```text
 呼び出す側 ─ submit ─→ TaskRunner（メイン）       Worker
                        ├ 待ち行列・期限・取消 ─ Comlink ──→ task(input, context)
-                       ├ BufferTable（配列の所有権）←─ transfer ─→ ArrayBuffer
+                       ├ arrays/v1（配列の表）←─── transfer ─→ ArrayBuffer
                        └ ジョブ専用の MessagePort ←─ progress / post / emit / call
 ```
 
@@ -20,12 +20,14 @@ JS や Wasm で書いた処理を拡張が登録し、Worker で動かす。DOM 
 | `src/worker-kit.ts` | Worker 側の道具。npm の `@kubohiroya/turbowarp-parallel/worker-kit` |
 | `src/tasks/context.ts` | 処理から見える `context`。Worker でもメインでも同じ |
 | `src/tasks/runner.ts` | Worker の使い回し、待ち行列、期限、取消 |
-| `src/tasks/buffers.ts` | 配列の参照と所有権 |
+| `src/tasks/buffers.ts` | 0.4.0 の `buffers` の口。配列の表を呼ぶだけ |
 | `src/tasks/port.ts` | VM の runtime に置く口 |
-| `src/tasks/blocks.ts` | 作品のブロック。通知、関数呼び出し、配列 |
+| `src/tasks/blocks.ts` | 作品のブロック。通知、関数呼び出し、配列の受け渡し |
 | `src/tasks/providers.ts` | Events・Named Values・Named Functions の口 |
-| `src/tasks/stage-image.ts` | 配列をステージに描く |
-| `src/tasks/builtin-tasks.ts` | 組み込みの `parallel/mandelbrot` と `parallel/average` |
+| `src/tasks/builtin.ts` | 組み込みの処理の登録 |
+| `src/tasks/{builtin,image,number}-tasks.ts` | 組み込みの処理。`input.ts` は設定と入力の検査 |
+
+配列の参照と所有権は [TurboWarp Arrays](https://github.com/kubohiroya/turbowarp-arrays) の表が持つ。表は VM に1つで、Parallel はその部品（`@kubohiroya/turbowarp-arrays/port`）を含む。配列を作る・読む・表示するブロックを使うには、Arrays 拡張を読み込む。
 
 ## 使い方
 
@@ -35,12 +37,12 @@ Worker の入口を、import のない1つのスクリプトにまとめて、�
 import {defineTasks, exposeTasks} from '@kubohiroya/turbowarp-parallel/worker-kit';
 
 exposeTasks(defineTasks({
-  async tiles({data, arrays: {pixels}}, context) {
+  async tiles({data, arrays: {pixels}, shapes}, context) {
     for (const tile of split(pixels, data)) {
       context.signal.throwIfAborted();
-      await context.emit('tile', {y: tile.y}, {rgba: tile.rgba});
+      await context.emit('tile', {y: tile.y}, {rgba: tile.rgba}, {rgba: [tile.height, tile.width, 4]});
     }
-    return {data: 'ok', arrays: {pixels}};
+    return {data: 'ok', arrays: {pixels}, shapes: {pixels: shapes.pixels}};
   }
 }));
 ```
@@ -71,15 +73,38 @@ tasks.register({id: 'my-filter', source, methods: ['tiles'], uses: {tiles: {buff
 ## 作品のブロック
 
 ```text
-スコープ [pixels] = (配列データ [A] を貸す)  [draw] = (関数 [下書きを描く])
-  処理を開始 [my-filter/tiles] 設定 [{"width":320}] 通知先 [描画]
-
-イベント [描画] が届くたびに 1 件まで同時に実行
-  もし <(通知の [種類]) = [tile]> なら
-    配列データ (通知の配列 [rgba]) を幅 [320] の画像として 上から (通知のデータ [y]) 行目に表示
+[写真] を (コスチューム [写真] を幅 [200] の画像にする) にする        ← Arrays
+スコープ [pixels] = (配列データ (写真) を渡しきる)
+  処理を開始 [image/edges] 設定 [{"strength":3}] 通知先 [なし]
+処理 (最後に開始した処理) が終わるまで待つ
+画像 (処理 (最後に開始した処理) の結果の配列 [pixels]) を見た目にする   ← Arrays
 ```
 
 ブロックの一覧は [README](../README.md#block-reference) にある。
+
+### 用意している処理
+
+画像は形が「高さ×幅×4」の配列で、Arrays の `コスチューム … を幅 … の画像にする` で作れる。画像の一辺は4,096まで。位置は左上を0として数える。知らない設定の名前や、大きさの合わない配列はエラーになる。
+
+| 処理 | 渡す配列 | 設定（省略時） | 結果 |
+|---|---|---|---|
+| `image/adjust` | `pixels` | `brightness`（0、−255〜255）、`contrast`（1）、`gray`（false）、`threshold`（なし。0〜256で白黒2色に）、`invert`（false） | 配列 `pixels`。表の左の設定から順にかける |
+| `image/edges` | `pixels` | `strength`（1。大きいほど薄い線も濃い）、`invert`（false） | 配列 `pixels`。白地に暗い線 |
+| `image/difference` | `pixels`、`other` | `threshold`（30。これを超える違いを数える） | 配列 `marks`（違う所だけ赤い透明な画像）、データ `count`・`percent`・`left`・`top`・`width`・`height` |
+| `image/regions` | `pixels` | `color`（"#ff0000"）、`tolerance`（60）、`smallest`（20画素） | データ `count`、配列 `regions`。1行が1つのかたまりで、大きい順に、中心の x・y、左、上、幅、高さ、画素数 |
+| `numbers/statistics` | `numbers` | `bins`（10）、`from`・`to`（最小・最大） | データ `median`・`quarter`・`threeQuarters`・`deviation`・`from`・`to`、配列 `counts`（区間ごとの個数） |
+| `numbers/sort` | `numbers` | `descending`（false）、`by`（0。表を並べ替える列） | 配列 `numbers`、`order`（元の番号） |
+| `numbers/spectrum` | `numbers` | `rate`（個数。1秒あたりの数） | データ `peak`（最も強い周波数）・`level`・`step`、配列 `levels`（0 Hz から `step` ごとの強さ） |
+| `parallel/average` | `pixels` | `times`（必須）、`engine`（"wasm"） | 配列 `pixels`。ぼかした画像 |
+| `parallel/mandelbrot` | なし | `params`（必須。`width`・`height`・`iterations`）、`engine`（"wasm"） | 配列 `rgba`。途中結果 `band` でも届く |
+
+- 合計・平均・最小・最大は、Arrays の `配列データ … の [合計]` などで求められる。1つの数から1つの数を求める計算は compute の役目。
+- 画像を `numbers/statistics` に渡すと、不透明度を除いた色の数だけを調べる。
+- `image/regions` の `regions` は最大1万行。`count` は実際の数。
+- `numbers/spectrum` は4〜1,048,576個。個数が2のべきでなければ、後ろに0を足して計算する。
+- すべて JavaScript で書いた。1920×1080 の画像は16〜86 ms、約100万個の数は131〜326 ms（Apple Silicon の Chromium、送受信を含む1回の計測）で、Wasm にするほど遅いものはなかった。
+
+サンプル：[draw-and-blur](../samples/draw-and-blur.sb3)（途中結果と進み）、[line-drawing](../samples/line-drawing.sb3)（写真を線画に）、[count-by-color](../samples/count-by-color.sb3)（赤い玉を数えて印を付ける）。
 
 ### スコープから渡す
 
@@ -101,7 +126,7 @@ tasks.register({id: 'my-filter', source, methods: ['tiles'], uses: {tiles: {buff
 | `done`・`failed`・`cancelled` | 処理が終わった後に1回だけ |
 
 - 1つの処理の通知は、1件ずつ順に届く。`tryEmit` と `send` は受信の終わりが分からず、古い進みがたまり、配列を消す時期も決められない。そのため `sendAndWait` を使う。
-- 途中結果の配列は、受信したスクリプトがすべて終わると消える。残すなら `写す`。
+- 途中結果の配列は、受信したスクリプトがすべて終わると消える。残すなら Arrays の `配列データ … を写す` を使う。
 - 遅い受信は処理も遅らせる。その時間も期限（30秒）に含まれる。
 - 受信側が一杯（`FULL`）なら、通知を捨てずに送り直す。
 - 途中結果を受けたスクリプトは、その処理の終わりを待てない。互いに待ち合うため、`終わるまで待つ` はエラーになる。
@@ -110,20 +135,16 @@ tasks.register({id: 'my-filter', source, methods: ['tiles'], uses: {tiles: {buff
 
 ### エラー
 
-`処理の最後のエラー` は、そのスクリプトで最後に実行した処理か配列のブロックのもので、成功すると空になる。`LENT: …` のように符号で始まる。符号は版が変わっても変えない。
-
-### 画像
-
-ステージの幅いっぱいに、背景の上、ペンとスプライトの下に描く。幅320なら240行までが見える（ステージが480×360のとき）。停止すると消える。
+`処理の最後のエラー` は、そのスクリプトで最後に実行した処理のブロックのもので、成功すると空になる。`LENT: …` のように符号で始まる。符号は版が変わっても変えない。Arrays のブロックのエラーは `配列データの最後のエラー` に入る。
 
 ## Worker からのコールバック
 
 | 呼び方 | 待つか | 混雑したとき | 同期ループの中で |
 |---|---|---|---|
 | `progress(done, total)` | 待たない | 50 ms ごとに間引く。最後の値は必ず届く | 使える |
-| `post(name, data, arrays)` | 待たない | 未確認が1,024件か64 MiBを超えると `LIMIT` | 使える |
-| `await emit(name, data, arrays)` | 受け手の処理が済むまで | Worker が待つ | 使えない |
-| `await call(name, data, arrays)` | 答えが返るまで | Worker が待つ | 使えない |
+| `post(name, data, arrays, shapes)` | 待たない | 未確認が1,024件か64 MiBを超えると `LIMIT` | 使える |
+| `await emit(name, data, arrays, shapes)` | 受け手の処理が済むまで | Worker が待つ | 使えない |
+| `await call(name, data, arrays, shapes)` | 答えが返るまで | Worker が待つ | 使えない |
 
 - **専用の port**　`Comlink.proxy` は、メイン側の port を呼び出し元に渡さない。Worker を強制終了すると解放の連絡が届かず、閉じる手段もない。そのため `MessageChannel` をジョブごとに作り、終わったら閉じる。
 - **順序**　結果とコールバックは別の port を通るので、届く順は決まらない。Worker 側で、送ったものがすべて受け取られてから結果を返す。
@@ -133,7 +154,7 @@ tasks.register({id: 'my-filter', source, methods: ['tiles'], uses: {tiles: {buff
 
 ## 配列の受け渡し
 
-配列の代わりに参照 `{"$buffer": "b12"}` を使う。転送すると元の配列の長さは 0 になるので、配列そのものを複数の受け手に渡すと、誰かの転送でほかの受け手の中身が黙って消える。
+配列の代わりに、Arrays と同じ参照 `{"$array": "a12-…"}` を使う。転送すると元の配列の長さは 0 になるので、配列そのものを複数の受け手に渡すと、誰かの転送でほかの受け手の中身が黙って消える。
 
 | 渡し方 | 実行中 | 終わった後 | Worker を強制終了したとき |
 |---|---|---|---|
@@ -144,9 +165,11 @@ tasks.register({id: 'my-filter', source, methods: ['tiles'], uses: {tiles: {buff
 - `submit` した時点で写す、または手放す。開始を待つ間に元の配列を変えても、結果は変わらない。
 - 貸した配列は、処理が返さなくても、失敗しても戻る。処理が同じ名前で別の配列を返せば、その中身になる。途中で失敗した処理が書き換えた分は元に戻らない。
 - 一度も開始しなかったジョブの `lend` は、そのまま戻る。
-- 結果の配列は `owner` のバッファーになる。全体で256 MiBか4,096個を超えると、ジョブが `LIMIT` で失敗する。
+- 配列の形は `input.shapes` で届く。結果や途中結果に `shapes` を付けると、その形の配列になる。付けなければ1次元になり、貸した配列は元の形で戻る。個数と合わない形は `SHAPE` で失敗する。
+- 結果の配列は `owner` のものになる。全体の上限は Arrays が決め、超えるとジョブが `LIMIT` で失敗する。
 - `onPost` が Promise を返すと、それが済むまで未確認として数える。
 - `onPost`・`onEmit` の配列は参照にせず、受け手のものになる。残すなら `buffers.adopt` する。
+- `tasks.buffers` は Arrays の表を呼ぶだけで、Arrays が作った配列も扱える。新しいコードでは Arrays の `arrays/v1` を直接使うとよい。
 - `buffers.read` は配列そのものを返す。その場で読むだけにし、変更や保持をしない。
 
 送る直前に `pack` が次を保証する。
@@ -168,7 +191,7 @@ queued → running → done
 
 1. 取消や期限切れでは、まず Worker に知らせる（`context.signal`）。処理が `await` していれば、自分で終わって貸した配列を返せる。
 2. 200 ms 待っても終わらなければ、Worker を `terminate` する。同期ループの中の処理には知らせが届かないので、必ずこうなる。
-3. 停止ボタン、作品の切替、クローンの削除では、待たずに終了する。停止と切替では、すべてのバッファーも解放する。登録は残る。
+3. 停止ボタン、作品の切替、クローンの削除では、待たずに終了する。配列の片付けは Arrays の表が行う。登録は残る。
 
 - 1つの Worker で動かすジョブは1つだけなので、強制終了がほかのジョブを巻き込まない。
 - 失敗した処理の Worker は使い回さない。モジュールの中の状態が壊れているかもしれないため。
@@ -185,16 +208,17 @@ queued → running → done
 | 段階 | 内容 |
 |---|---|
 | 1（済） | 登録口、Worker の使い回し、専用 port、配列の参照、Wasm の補助関数、組み込みの2つの処理 |
-| 2（済） | 作品のブロック。通知は Events、関数と配列はスコープ変数、`call` は Named Functions |
-| 3 | compute の数値バッファーとの受け渡しと、Worker の管理の共通化 |
+| 2（済） | 作品のブロック。通知は Events、関数と配列はスコープ変数、`call` は Named Functions。配列は Arrays と共有し、画像と数の処理を7つ加えた |
+| 3 | compute も Arrays の配列を使う。Worker の管理の共通化 |
 | 4 | Worker に置いたままの配列。`BufferInfo.location` はそのための項目 |
 
 ## 試験
 
-- `tests/tasks-*.test.ts`：所有権、取消、期限、順序、失敗。同じスレッドの中で本物の `MessagePort` を使い、転送も実際に起こす。
+- `tests/tasks-image.test.ts`・`tests/tasks-numbers.test.ts`：答えの分かる小さな画像と数で、組み込みの処理を確かめる。
+- `tests/tasks-*.test.ts`：配列の受け渡し、取消、期限、順序、失敗。同じスレッドの中で本物の `MessagePort` を使い、転送も実際に起こす。
 - `tests/tasks-browser.mjs`（`pnpm run test:browser`、CI でも実行）：ヘッドレス Chromium の本物の Worker。メインとの全画素一致、同期ループ中の進捗、強制終了、終わった後に Worker が残らないこと、Worker を禁じたページ。
 - `tests/tasks-blocks.test.ts`：ブロックの振る舞い。接続先は代役。
-- `tests/blocks-browser.mjs`（`pnpm run test:browser`）：Plus Editor と同じ固定版の VM と描画に、本物の Events・Named Values・Named Functions をつなぐ。コンパイラの有無の両方で、サンプルの画素、スコープからの受け渡し、停止、保存と再読み込みを確かめる。公開前の拡張で試すには、`turbowarp-events` などを並べたディレクトリを `PROVIDERS_DIR` に指定する。
+- `tests/blocks-browser.mjs`（`pnpm run test:browser`）：Plus Editor と同じ固定版の VM と描画に、本物の Arrays・Events・Named Values・Named Functions をつなぐ。コンパイラの有無の両方で、サンプルの画素、スコープからの受け渡し、停止、保存と再読み込みを確かめる。公開前の拡張で試すには、`turbowarp-events` などを並べたディレクトリを `PROVIDERS_DIR` に指定する。
 
 ## 切り戻し
 

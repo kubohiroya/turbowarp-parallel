@@ -8,6 +8,8 @@ import {chromium} from 'playwright';
 const bundle = async (options) => (await build({bundle: true, write: false, format: 'iife', ...options})).outputFiles[0].text;
 const page = await bundle({globalName: 'lab', stdin: {resolveDir: process.cwd(), contents: `
   export * from './src/tasks/runner.ts';
+  export {installArrays} from '@kubohiroya/turbowarp-arrays/port';
+  export {buffersOf} from './src/tasks/buffers.ts';
   export * from './src/tasks/builtin.ts';
   export * from './src/tasks/builtin-tasks.ts';
   export * from './src/kernel.ts';
@@ -34,11 +36,12 @@ try {
   const tab = await browser.newPage();
   await tab.addScriptTag({content: page});
   const report = await tab.evaluate(async (source) => {
-    const {TaskRunner, builtinModule, builtinTasks, makeWorker, runTask, render, assemble} = globalThis.lab;
-    const runner = new TaskRunner({createWorker: makeWorker, workers: 2});
-    runner.register(builtinModule);
+    const {TaskRunner, installArrays, buffersOf, builtinModules, builtinTasks, makeWorker, runTask, render, assemble} = globalThis.lab;
+    const arrays = installArrays({});
+    const runner = new TaskRunner({createWorker: makeWorker, workers: 2, arrays});
+    for (const module of builtinModules) runner.register(module);
     runner.register({id: 'other', source, methods: ['loop', 'view']});
-    const {buffers} = runner;
+    const buffers = buffersOf(arrays);
     const same = (a, b) => a.length === b.length && a.every((value, at) => value === b[at]);
     const done = async (handle) => {
       const outcome = await handle.done;
@@ -68,12 +71,28 @@ try {
           {task: 'parallel/average', data: {...image, engine}, buffers: {pixels: {buffer: given, mode}}}));
         const after = {copy: 'ready', move: 'moved', lend: 'ready'}[mode];
         result[`average ${engine} ${mode}`] = same(buffers.read(ref), main.arrays.pixels) && buffers.info(given).state === after &&
-          (ref.$buffer === given.$buffer) === (mode === 'lend') && (mode !== 'copy' || same(buffers.read(given), pixels));
+          (ref.$array === given.$array) === (mode === 'lend') && (mode !== 'copy' || same(buffers.read(given), pixels));
       }
     }
 
     const {buffers: {part}} = await done(runner.submit({task: 'other/view'}));
     result.viewBytes = buffers.read(part).buffer.byteLength;
+
+    // A full screen and a million numbers, from here to the Worker and back.
+    const size = [1080, 1920, 4];
+    const scene = Uint8ClampedArray.from({length: 1080 * 1920 * 4}, (_, at) => at % 4 === 3 ? 255 : (at >> 9) * 40 % 256);
+    const many = Float64Array.from({length: 2 ** 20}, (_, at) => Math.sin(at) * 1000);
+    result.times = {};
+    for (const [task, inputs] of Object.entries({
+      'image/adjust': {pixels: scene}, 'image/edges': {pixels: scene}, 'image/difference': {pixels: scene, other: scene}, 'image/regions': {pixels: scene},
+      'numbers/statistics': {numbers: many}, 'numbers/sort': {numbers: many}, 'numbers/spectrum': {numbers: many}
+    })) {
+      const given = Object.entries(inputs).map(([name, array]) => [name, {mode: 'move',
+        buffer: arrays.adopt(array.slice(), name === 'numbers' ? {} : {shape: size})}]);
+      const {stats, buffers: made} = await done(runner.submit({task, buffers: Object.fromEntries(given)}));
+      result.times[task] = Math.round(stats.totalMs);
+      for (const ref of Object.values(made)) arrays.release(ref);
+    }
 
     // The loop never awaits, yet its messages have to arrive while it runs.
     let steps = 0, progress = 0;
@@ -102,7 +121,7 @@ try {
 
     const last = runner.submit({task: 'other/loop', data: {steps: 1e6, ms: 5}});
     runner.reset();
-    result.reset = {state: last.state, workers: runner.liveWorkers, bytes: buffers.bytes};
+    result.reset = {state: last.state, workers: runner.liveWorkers};
 
     const broken = new TaskRunner({createWorker: makeWorker});
     broken.register({id: 'broken', source: 'syntax error', methods: ['run']});
@@ -113,15 +132,16 @@ try {
   // Playwright lists the Workers that are really alive. Chromium takes about two seconds to end one in a tight loop.
   for (const end = Date.now() + 10_000; tab.workers().length && Date.now() < end;) await tab.waitForTimeout(50);
   assert.equal(tab.workers().length, 0);
-  const {viewBytes, loop, endless, afterwards, reset, broken, ...equal} = report;
+  const {viewBytes, times, loop, endless, afterwards, reset, broken, ...equal} = report;
   assert.equal(Object.keys(equal).length, 8);
   for (const [name, value] of Object.entries(equal)) assert.equal(value, true, name);
   assert.equal(viewBytes, 4000);
+  assert.equal(Object.keys(times).length, 7);
   assert.equal(loop.steps, 6);
   assert.ok(loop.seenBetween >= 3, 'messages arrive while the loop runs');
   assert.deepEqual(endless, {state: 'cancelled', quick: true, late: 0, loan: 'lost'});
   assert.equal(afterwards, 'done');
-  assert.deepEqual(reset, {state: 'cancelled', workers: 0, bytes: 0});
+  assert.deepEqual(reset, {state: 'cancelled', workers: 0});
   assert.equal(broken, 'UNAVAILABLE');
 
   // A page may allow scripts but no Workers.
@@ -129,9 +149,9 @@ try {
   await strict.setContent(`<meta http-equiv="Content-Security-Policy" content="script-src 'unsafe-inline'; worker-src 'none'">`);
   await strict.addScriptTag({content: page});
   assert.equal(await strict.evaluate(async () => {
-    const {TaskRunner, builtinModule, makeWorker} = globalThis.lab;
+    const {TaskRunner, builtinModules, makeWorker} = globalThis.lab;
     const runner = new TaskRunner({createWorker: makeWorker});
-    runner.register(builtinModule);
+    for (const module of builtinModules) runner.register(module);
     return (await runner.submit({task: 'parallel/mandelbrot', data: {params: {width: 8, height: 8, iterations: 8}}}).done).error.code;
   }), 'UNAVAILABLE');
 } finally {

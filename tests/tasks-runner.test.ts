@@ -1,15 +1,16 @@
 import {nodeless} from './fixtures/local-worker.js';
 import {afterEach, describe, expect, it, vi} from 'vitest';
-import {BufferTable} from '../src/tasks/buffers.js';
 import type {Tasks} from '../src/tasks/context.js';
 import {TaskRunner, type TaskOutcome, type TaskRunnerOptions} from '../src/tasks/runner.js';
+import {arraysOf} from './fixtures/arrays.js';
 
 const runners: TaskRunner[] = [];
 /** Tasks run in this thread behind real MessagePorts, so transfers are real and the order is under control. */
 function setup(tasks: Tasks, options: Partial<TaskRunnerOptions> = {}) {
   const workers: ReturnType<typeof nodeless>[] = [];
+  const arrays = arraysOf();
   const runner = new TaskRunner({
-    workers: 1, graceMs: 20, createWorker: () => {
+    arrays, workers: 1, graceMs: 20, createWorker: () => {
       const worker = nodeless(tasks);
       workers.push(worker);
       return worker as unknown as Worker;
@@ -17,7 +18,7 @@ function setup(tasks: Tasks, options: Partial<TaskRunnerOptions> = {}) {
   });
   runners.push(runner);
   runner.register({id: 'm', source: 'x', methods: Object.keys(tasks)});
-  return {runner, workers, buffers: runner.buffers};
+  return {runner, workers, arrays};
 }
 const never = () => new Promise<never>(() => undefined);
 const codeOf = (outcome: TaskOutcome) => 'error' in outcome ? outcome.error.code : outcome.state;
@@ -37,33 +38,33 @@ afterEach(() => {
 
 describe('TaskRunner', () => {
   it('passes buffers by copy, move and loan', async () => {
-    const {runner, buffers} = setup({
+    const {runner, arrays} = setup({
       add({arrays}) {
         for (const array of Object.values(arrays)) (array as Uint8Array)[0]! += 10;
         return {data: 'ok', arrays: {copied: arrays.copied!, sum: new Float64Array([1.5])}};
       }
     });
-    const [copied, moved, lent] = [1, 2, 3].map((value) => buffers.adopt(new Uint8Array([value]), 'me'));
+    const [copied, moved, lent] = [1, 2, 3].map((value) => arrays.adopt(new Uint8Array([value]), {owner: 'me'}));
     const handle = runner.submit({task: 'm/add', owner: 'me', buffers: {
       copied: {buffer: copied!}, moved: {buffer: moved!, mode: 'move'}, lent: {buffer: lent!, mode: 'lend'}
     }});
-    expect(buffers.info(lent!)?.state).toBe('lent');
+    expect(arrays.info(lent!)?.state).toBe('lent');
     const outcome = await handle.done;
     if (outcome.state !== 'done') throw outcome.error;
     expect(outcome.data).toBe('ok');
-    expect([...buffers.read(copied!)]).toEqual([1]);
-    expect(buffers.info(moved!)?.state).toBe('moved');
+    expect([...arrays.read(copied!).array]).toEqual([1]);
+    expect(arrays.info(moved!)?.state).toBe('moved');
     // The task did not mention it: a loan always comes back, under the same reference.
-    expect([...buffers.read(lent!)]).toEqual([13]);
+    expect([...arrays.read(lent!).array]).toEqual([13]);
     expect(outcome.buffers.lent).toEqual(lent);
-    expect([...buffers.read(outcome.buffers.copied!)]).toEqual([11]);
-    expect([...buffers.read(outcome.buffers.sum!)]).toEqual([1.5]);
+    expect([...arrays.read(outcome.buffers.copied!).array]).toEqual([11]);
+    expect([...arrays.read(outcome.buffers.sum!).array]).toEqual([1.5]);
   });
 
   it('refuses a request without touching its buffers', () => {
-    const {runner, buffers} = setup({run: never}, {maxQueued: 1});
-    const buffer = buffers.adopt(new Uint8Array(1));
-    const gone = {$buffer: 'gone'};
+    const {runner, arrays} = setup({run: never}, {maxQueued: 1});
+    const buffer = arrays.adopt(new Uint8Array(1));
+    const gone = {$array: 'gone'};
     const lend = {buffer, mode: 'lend' as const};
     expect(thrown(() => runner.submit({task: 'm/other', buffers: {lend}}))).toBe('UNKNOWN_TASK');
     expect(thrown(() => runner.submit({task: 'm/run', buffers: {lend, gone: {buffer: gone}}}))).toBe('NOT_FOUND');
@@ -71,7 +72,7 @@ describe('TaskRunner', () => {
     runner.submit({task: 'm/run'});
     runner.submit({task: 'm/run'});
     expect(thrown(() => runner.submit({task: 'm/run', buffers: {lend}}))).toBe('QUEUE_FULL');
-    expect(buffers.info(buffer)?.state).toBe('ready');
+    expect(arrays.info(buffer)?.state).toBe('ready');
   });
 
   it('delivers every message before the result and the latest progress of a tight loop', async () => {
@@ -135,71 +136,67 @@ describe('TaskRunner', () => {
   it('gets a loan back from a task that fails or stops when asked', async () => {
     let started!: () => void;
     const running = new Promise<void>((resolve) => { started = resolve; });
-    const {runner, buffers} = setup({
+    const {runner, arrays} = setup({
       fail() { throw new Error('broken'); },
       async polite(_, context) { started(); await context.emit('stuck'); }
     });
-    const buffer = buffers.adopt(new Uint8Array([7]));
+    const buffer = arrays.adopt(new Uint8Array([7]));
     const lent = {buffers: {it: {buffer, mode: 'lend' as const}}};
     const failed = await runner.submit({task: 'm/fail', ...lent}).done;
     expect(failed).toMatchObject({state: 'failed', error: {code: 'TASK_FAILED', message: 'broken'}});
-    expect([...buffers.read(buffer)]).toEqual([7]);
+    expect([...arrays.read(buffer).array]).toEqual([7]);
     const handle = runner.submit({task: 'm/polite', ...lent}, {onEmit: never});
     await running;
     handle.cancel();
     expect((await handle.done).state).toBe('cancelled');
-    expect([...buffers.read(buffer)]).toEqual([7]);
+    expect([...arrays.read(buffer).array]).toEqual([7]);
   });
 
   it('ends the Worker of a task that does not stop, then runs the next one', async () => {
-    const {runner, workers, buffers} = setup({deaf: never, next: () => ({data: 1})});
-    const buffer = buffers.adopt(new Uint8Array(1));
+    const {runner, workers, arrays} = setup({deaf: never, next: () => ({data: 1})});
+    const buffer = arrays.adopt(new Uint8Array(1));
     const deaf = runner.submit({task: 'm/deaf', timeoutMs: 10, buffers: {it: {buffer, mode: 'lend'}}});
     const next = runner.submit({task: 'm/next'});
     expect(codeOf(await deaf.done)).toBe('TIMEOUT');
-    expect(buffers.info(buffer)?.state).toBe('lost');
+    expect(arrays.info(buffer)?.state).toBe('lost');
     expect((await next.done).state).toBe('done');
     expect(workers.map(({ended}) => ended)).toEqual([true, false]);
   });
 
   it('gives a loan back when the task never started', async () => {
-    const {runner, buffers} = setup({run: never});
+    const {runner, arrays} = setup({run: never});
     runner.submit({task: 'm/run'});
-    const buffer = buffers.adopt(new Uint8Array([5]));
+    const buffer = arrays.adopt(new Uint8Array([5]));
     const waiting = runner.submit({task: 'm/run', buffers: {it: {buffer, mode: 'lend'}}});
     waiting.cancel();
     expect(waiting.state).toBe('cancelled');
-    expect([...buffers.read(buffer)]).toEqual([5]);
+    expect([...arrays.read(buffer).array]).toEqual([5]);
   });
 
   it('stops everything at once on reset and calls no hook afterwards', async () => {
     const onPost = vi.fn();
     let post!: () => void;
     const started = new Promise<void>((resolve) => { post = resolve; });
-    const {runner, workers, buffers} = setup({
+    const {runner, workers} = setup({
       async run(_, context) { post(); context.post('late'); await never(); }
     });
-    buffers.adopt(new Uint8Array(1));
     const handles = [runner.submit({task: 'm/run'}, {onPost}), runner.submit({task: 'm/run'}, {onPost})];
     await started;
     runner.reset();
     expect(handles.map(({state}) => state)).toEqual(['cancelled', 'cancelled']);
-    expect([runner.liveWorkers, buffers.count, workers.length, workers[0]!.ended]).toEqual([0, 0, 1, true]);
+    expect([runner.liveWorkers, workers.length, workers[0]!.ended]).toEqual([0, 1, true]);
     await Promise.all(handles.map(({done}) => done));
     await new Promise((resolve) => setTimeout(resolve));
     expect(onPost).not.toHaveBeenCalled();
   });
 
   it('ends only the tasks of a removed owner', async () => {
-    const {runner, buffers} = setup({run: never, next: () => ({})});
+    const {runner} = setup({run: never, next: () => ({})});
     const mine = runner.submit({task: 'm/run', owner: 'a'});
     const other = runner.submit({task: 'm/next', owner: 'b'});
-    const kept = buffers.adopt(new Uint8Array(1), 'b');
-    buffers.adopt(new Uint8Array(1), 'a');
     runner.releaseOwner('a');
     expect(mine.state).toBe('cancelled');
     expect((await other.done).state).toBe('done');
-    expect([buffers.count, buffers.info(kept)?.state]).toEqual([1, 'ready']);
   });
 
   it('reports a Worker that cannot start and one that stops', async () => {
@@ -226,9 +223,40 @@ describe('TaskRunner', () => {
   });
 
   it('fails a task whose results do not fit and keeps none of them', async () => {
-    const buffers = new BufferTable(10);
-    const {runner} = setup({run: () => ({arrays: {a: new Uint8Array(8), b: new Uint8Array(8)}})}, {buffers});
+    const arrays = arraysOf();
+    const real = arrays.adopt.bind(arrays);
+    const adopt = vi.spyOn(arrays, 'adopt').mockImplementationOnce(real).mockImplementationOnce(() => {
+      throw Object.assign(new Error('full'), {code: 'LIMIT'});
+    });
+    const {runner} = setup({run: () => ({arrays: {a: new Uint8Array(8), b: new Uint8Array(8)}})}, {arrays});
     expect(codeOf(await runner.submit({task: 'm/run'}).done)).toBe('LIMIT');
-    expect(buffers.bytes).toBe(0);
+    expect([adopt.mock.calls.length, arrays.bytes]).toEqual([2, 0]);
+  });
+
+  it('carries the shapes of arrays in both directions', async () => {
+    const seen: unknown[] = [];
+    const {runner, arrays} = setup({
+      async run({arrays: {copied, lent}, shapes}, context) {
+        seen.push(shapes);
+        await context.emit('part', 0, {row: new Uint8Array(4)}, {row: [1, 1, 4]});
+        return {arrays: {copied: copied!, lent: lent!, plain: new Uint8Array(3)}, shapes: {copied: [3, 2]}};
+      }
+    });
+    const [copied, lent] = [[2, 3], [6, 1]].map((shape) => arrays.adopt(new Uint8Array(6), {shape}));
+    const outcome = await runner.submit({task: 'm/run', buffers: {copied: {buffer: copied!}, lent: {buffer: lent!, mode: 'lend'}}},
+      {onEmit: (_name, _data, _arrays, shapes) => void seen.push(shapes)}).done;
+    if (outcome.state !== 'done') throw outcome.error;
+    expect(seen).toEqual([{copied: [2, 3], lent: [6, 1]}, {row: [1, 1, 4]}]);
+    expect(['copied', 'lent', 'plain'].map((name) => arrays.info(outcome.buffers[name]!)?.shape)).toEqual([[3, 2], [6, 1], [3]]);
+  });
+
+  it('fails a task that gives a wrong shape, and still gives the loan back', async () => {
+    const {runner, arrays} = setup({run: ({arrays: {it}, data}) => ({arrays: {it: it!, more: new Uint8Array(2)}, shapes: {[String(data)]: [5]}})});
+    const buffer = arrays.adopt(new Uint8Array([7, 8]));
+    for (const data of ['it', 'more']) {
+      expect(codeOf(await runner.submit({task: 'm/run', data, buffers: {it: {buffer, mode: 'lend'}}}).done)).toBe('SHAPE');
+      expect([...arrays.read(buffer).array]).toEqual([7, 8]);
+      expect(arrays.count).toBe(1);
+    }
   });
 });

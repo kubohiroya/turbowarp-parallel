@@ -1,6 +1,5 @@
 /** What the blocks of tasks need from other extensions. All of it is looked up at each use, as they can be loaded later. */
 import type {TaskRuntime} from './port.js';
-import type {StageRenderer} from './stage-image.js';
 
 export interface EventContext {readonly data: unknown}
 type Result<T> = {ok: true; value: T} | {ok: false; code: string};
@@ -28,10 +27,6 @@ interface FunctionCallsPort {
 
 export interface TaskBlocksRuntime extends TaskRuntime {
   getEditingTarget?(): {id: string} | null | undefined;
-  renderer?: StageRenderer | undefined;
-  stageWidth?: number;
-  stageHeight?: number;
-  requestRedraw?(): void;
 }
 
 const port = <T>(key: string) => (runtime: object | undefined): T | undefined =>

@@ -1,6 +1,6 @@
 import { expose, releaseProxy, transfer, wrap } from 'comlink';
-import { BufferTable } from './buffers.js';
-import { messageOf, pack, TASK_PROTOCOL, TaskError } from './protocol.js';
+import { installArrays } from '@kubohiroya/turbowarp-arrays/port';
+import { codeOf, messageOf, pack, TASK_PROTOCOL, TaskError } from './protocol.js';
 export const DEFAULT_TIMEOUT_MS = 30000;
 const MAX_TIMEOUT_MS = 2 ** 31 - 1;
 const NAME = /^[a-z0-9][a-z0-9._-]*$/iu;
@@ -12,7 +12,7 @@ export class TaskRunner {
         this.queue = [];
         this.slots = new Set();
         this.nextId = 1;
-        this.buffers = options.buffers ?? new BufferTable();
+        this.arrays = options.arrays ?? installArrays({});
         this.size = Math.max(1, options.workers ?? Math.min(4, (globalThis.navigator?.hardwareConcurrency ?? 2) - 1));
         this.maxQueued = options.maxQueued ?? 256;
         this.idleMs = options.idleMs ?? 30000;
@@ -57,7 +57,7 @@ export class TaskRunner {
         const found = this.find(task);
         return found && (Object.hasOwn(found.module.uses, found.method) ? found.module.uses[found.method] : {});
     }
-    /** Throws without touching any buffer if the task cannot be queued. */
+    /** Throws without touching any array if the task cannot be queued. */
     submit(request, hooks = {}) {
         const found = this.find(request.task);
         if (!found)
@@ -67,11 +67,11 @@ export class TaskRunner {
             throw new TaskError('INVALID_INPUT', 'The time limit must be 0 or more.');
         if (this.queue.length >= this.maxQueued)
             throw new TaskError('QUEUE_FULL', `${this.maxQueued} tasks are waiting already.`);
-        const { arrays, lent } = this.collect(request.buffers ?? {});
+        const { arrays, shapes, lent } = this.collect(request.buffers ?? {});
         let finish;
         const done = new Promise((resolve) => { finish = resolve; });
         const job = {
-            id: this.nextId++, ...found, data, owner, arrays, lent, hooks, finish, timeoutMs: Math.min(timeoutMs, MAX_TIMEOUT_MS),
+            id: this.nextId++, ...found, data, owner, arrays, shapes, lent, hooks, finish, timeoutMs: Math.min(timeoutMs, MAX_TIMEOUT_MS),
             state: 'queued', stopped: undefined, submitted: performance.now(), started: undefined,
             timer: undefined, port: undefined, slot: undefined
         };
@@ -83,17 +83,15 @@ export class TaskRunner {
             cancel: (reason = 'The task was cancelled.') => this.stop(job, new TaskError('CANCELLED', reason))
         };
     }
-    /** Ends the tasks of a sprite or clone that is no longer there and releases its buffers. */
+    /** Ends the tasks of a sprite or clone that is no longer there. The arrays follow their owner by themselves. */
     releaseOwner(owner) {
         this.stopNow((job) => job.owner === owner, 'The owner of the task was removed.');
-        this.buffers.releaseOwner(owner);
     }
-    /** Ends all tasks and Workers at once and releases all buffers. Modules stay registered. */
+    /** Ends all tasks and Workers at once. Modules stay registered. */
     reset(reason = 'The project was stopped.') {
         this.stopNow(() => true, reason);
         for (const slot of [...this.slots])
             this.end(slot);
-        this.buffers.clear();
     }
     find(task) {
         const [id = '', method = '', ...rest] = String(task).split('/');
@@ -103,29 +101,30 @@ export class TaskRunner {
     collect(inputs) {
         const entries = Object.entries(inputs).map(([name, { buffer, mode = 'copy' }]) => ({ name, buffer, mode }));
         const uses = new Map();
-        for (const { buffer, mode } of entries) {
+        const shapes = {};
+        for (const { name, buffer, mode } of entries) {
             if (!['copy', 'move', 'lend'].includes(mode))
                 throw new TaskError('INVALID_INPUT', 'Use copy, move or lend.');
-            this.buffers.read(buffer);
-            uses.set(buffer.$buffer, (uses.get(buffer.$buffer) ?? 0) + 1);
+            shapes[name] = this.arrays.read(buffer).shape;
+            uses.set(buffer.$array, (uses.get(buffer.$array) ?? 0) + 1);
         }
-        if (entries.some(({ buffer, mode }) => mode !== 'copy' && uses.get(buffer.$buffer) > 1)) {
-            throw new TaskError('INVALID_INPUT', 'A buffer that is moved or lent can only be given once.');
+        if (entries.some(({ buffer, mode }) => mode !== 'copy' && uses.get(buffer.$array) > 1)) {
+            throw new TaskError('INVALID_INPUT', 'An array that is moved or lent can only be given once.');
         }
         // Copies come first, since they are all that can still fail.
         const copies = new Map(entries.filter(({ mode }) => mode === 'copy')
-            .map(({ name, buffer }) => [name, this.buffers.read(buffer).slice()]));
+            .map(({ name, buffer }) => [name, this.arrays.read(buffer).array.slice()]));
         const lent = [];
         const arrays = Object.fromEntries(entries.map(({ name, buffer, mode }) => {
             if (mode === 'copy')
                 return [name, copies.get(name)];
             if (mode === 'move')
-                return [name, this.buffers.take(buffer)];
-            const array = this.buffers.lend(buffer);
-            lent.push({ name, ref: buffer, array, byteLength: array.byteLength });
-            return [name, array];
+                return [name, this.arrays.take(buffer).array];
+            const loan = this.arrays.lend(buffer);
+            lent.push({ name, ref: buffer, loan, byteLength: loan.array.byteLength });
+            return [name, loan.array];
         }));
-        return { arrays, lent };
+        return { arrays, shapes, lent };
     }
     pump() {
         while (this.queue.length) {
@@ -186,7 +185,7 @@ export class TaskRunner {
             const { arrays, transfers } = pack(job.arrays);
             const ended = new Promise((_, reject) => { slot.fail = reject; });
             response = await Promise.race([ended, slot.api.run(transfer({
-                    protocol: TASK_PROTOCOL, job: job.id, method: job.method, data: job.data, arrays, lent: job.lent.map(({ name }) => name)
+                    protocol: TASK_PROTOCOL, job: job.id, method: job.method, data: job.data, arrays, shapes: job.shapes, lent: job.lent.map(({ name }) => name)
                 }, transfers), transfer(port2, [port2]))]);
         }
         catch (error) {
@@ -232,7 +231,7 @@ export class TaskRunner {
                 continue;
             job.stopped ?? (job.stopped = error);
             this.end(slot, job.stopped);
-            // At once, so that buffers and hooks are settled when this returns.
+            // At once, so that arrays and hooks are settled when this returns.
             this.settle(job, job.stopped);
         }
     }
@@ -244,28 +243,36 @@ export class TaskRunner {
         slot.api[releaseProxy]();
         slot.fail?.(error ?? new TaskError('WORKER_LOST', 'The Worker was ended.'));
     }
-    settle(job, result) {
+    settle(job, given) {
         if (job.state !== 'queued' && job.state !== 'running')
             return;
         clearTimeout(job.timer);
         job.port?.close();
+        let result = given;
         const received = result instanceof TaskError ? {} : result.arrays;
-        for (const { name, ref, array, byteLength } of job.lent) {
+        const shapes = !(result instanceof TaskError) && result.ok ? result.shapes ?? {} : {};
+        for (const { name, loan, byteLength } of job.lent) {
             // Not sent at all, for example because the task was still waiting.
-            const back = Object.hasOwn(received, name) ? received[name] : array.byteLength === byteLength ? array : undefined;
-            if (back)
-                this.buffers.restore(ref, back);
+            const back = Object.hasOwn(received, name) ? received[name] : loan.array.byteLength === byteLength ? loan.array : undefined;
+            if (!back)
+                loan.lose();
             else
-                this.buffers.lose(ref);
+                try {
+                    loan.restore(back, shapeOf(shapes, name));
+                }
+                catch (error) {
+                    loan.restore(back);
+                    result = asTaskError(error);
+                }
         }
         const now = performance.now();
         const stats = { totalMs: now - job.submitted, runMs: job.started === undefined ? 0 : now - job.started };
-        const outcome = this.outcomeOf(job, result);
+        const outcome = this.outcomeOf(job, result, shapes);
         job.state = outcome.state;
         job.arrays = {};
         job.finish({ ...outcome, stats });
     }
-    outcomeOf(job, result) {
+    outcomeOf(job, result, shapes) {
         const failed = (error) => ({ state: error.code === 'CANCELLED' ? 'cancelled' : 'failed', error });
         if (job.stopped)
             return failed(job.stopped);
@@ -279,17 +286,19 @@ export class TaskRunner {
             for (const [name, array] of Object.entries(result.arrays)) {
                 if (Object.hasOwn(buffers, name))
                     continue;
-                adopted.push(buffers[name] = this.buffers.adopt(array, job.owner));
+                adopted.push(buffers[name] = this.arrays.adopt(array, { owner: job.owner, shape: shapeOf(shapes, name) }));
             }
         }
         catch (error) {
             for (const ref of adopted)
-                this.buffers.release(ref);
-            return failed(error);
+                this.arrays.release(ref);
+            return failed(asTaskError(error));
         }
         return { state: 'done', data: result.data, buffers };
     }
 }
+export const shapeOf = (shapes, name) => Object.hasOwn(shapes, name) ? shapes[name] : undefined;
+const asTaskError = (error) => new TaskError((codeOf(error) ?? 'TASK_FAILED'), messageOf(error));
 function hostFor(job) {
     const live = () => job.state === 'running' && !job.stopped;
     const check = () => { if (!live())
@@ -307,16 +316,16 @@ function hostFor(job) {
     };
     return {
         progress: (done, total) => notify(() => job.hooks.onProgress?.(done, total)),
-        post: (name, data, arrays) => notify(() => job.hooks.onPost?.(name, data, arrays)),
-        async emit(name, data, arrays) {
+        post: (name, data, arrays, shapes = {}) => notify(() => job.hooks.onPost?.(name, data, arrays, shapes)),
+        async emit(name, data, arrays, shapes = {}) {
             check();
-            await job.hooks.onEmit?.(name, data, arrays);
+            await job.hooks.onEmit?.(name, data, arrays, shapes);
         },
-        async call(name, data, arrays) {
+        async call(name, data, arrays, shapes = {}) {
             check();
             if (!job.hooks.onCall)
                 throw new TaskError('UNAVAILABLE', `Nothing answers the call ${name}.`);
-            return job.hooks.onCall(name, data, arrays);
+            return job.hooks.onCall(name, data, arrays, shapes);
         }
     };
 }
