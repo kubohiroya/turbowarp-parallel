@@ -176,3 +176,11 @@ it('sends no notice without an event', () => {
   for (const {hooks} of started) hooks.onProgress?.(1, 2);
   expect(notices()).toEqual([]);
 });
+
+it('leaves an error to the try of Named Functions', () => {
+  const {runtime, blocks, util, start, error} = project();
+  Object.assign(runtime, {[Symbol.for('@kubohiroya/turbowarp-named-functions/errors/v1')]: {catches: (thread: object) => thread === util.thread}});
+  expect(() => start({DATA: '{'})).toThrow(expect.objectContaining({code: 'INVALID_INPUT'}));
+  expect(() => blocks.cancelTask({TASK: 99}, util)).toThrow(expect.objectContaining({code: 'NOT_FOUND'}));
+  expect(error()).toBe('');
+});

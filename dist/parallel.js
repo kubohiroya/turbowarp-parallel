@@ -741,7 +741,7 @@ var block_definitions_default = {
 			"blockType": "REPORTER",
 			"text": "last task error",
 			"ja": "処理の最後のエラー",
-			"description": "Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success.",
+			"description": "Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success. In `try` of Named Functions, a block that fails goes to `if it fails` instead.",
 			"arguments": {}
 		}
 	],
@@ -2197,7 +2197,7 @@ function observe(host, job, comparison, stage) {
 	refresh();
 	return close;
 }
-// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.0/node_modules/@kubohiroya/turbowarp-arrays/lib-module/errors.js
+// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.2/node_modules/@kubohiroya/turbowarp-arrays/lib-module/errors.js
 var ArrayError = class extends Error {
 	constructor(code, message) {
 		super(message);
@@ -2230,7 +2230,7 @@ function checkShape(shape, length) {
 	if (!(shape.length >= 1 && shape.length <= 3 && shape.every((size) => Number.isSafeInteger(size) && size >= 0) && shape.reduce((product, size) => product * size, 1) === length)) throw new ArrayError("SHAPE", `${length} numbers do not have the shape ${shape.join(" x ")}.`);
 	return Object.freeze([...shape]);
 }
-// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.0/node_modules/@kubohiroya/turbowarp-arrays/lib-module/table.js
+// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.2/node_modules/@kubohiroya/turbowarp-arrays/lib-module/table.js
 var MAX_BYTES = 268435456;
 var MAX_ARRAYS = 4096;
 /** Arrays that were given away and still explain what became of them. */
@@ -2393,7 +2393,7 @@ function measured(given, shape) {
 		byteLength: array.byteLength
 	};
 }
-// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.0/node_modules/@kubohiroya/turbowarp-arrays/lib-module/port.js
+// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.2/node_modules/@kubohiroya/turbowarp-arrays/lib-module/port.js
 /** Other extensions find the arrays under this key of the VM's runtime. */
 var ARRAYS_PORT = Symbol.for("@kubohiroya/turbowarp-arrays/arrays/v1");
 /**
@@ -2902,6 +2902,17 @@ function installWorkerTasks(runtime, given) {
 	});
 	return port;
 }
+// node_modules/.pnpm/@kubohiroya+turbowarp-runtime-adapter@0.8.4/node_modules/@kubohiroya/turbowarp-runtime-adapter/dist/ports.js
+var ERRORS_PORT = Symbol.for("@kubohiroya/turbowarp-named-functions/errors/v1");
+/**
+* Whether the `try` block of Named Functions 0.36.0 or later would catch an error of a block that this thread runs now.
+* An extension that keeps its failures for a block such as `last error` throws the error instead, or rejects its
+* promise, when this is true. Ask when the block fails: after a wait, the script can have left the `try`.
+*/
+function catchesErrors(runtime, thread) {
+	const port = runtime && Reflect.get(runtime, ERRORS_PORT);
+	return thread !== void 0 && port?.catches?.(thread) === true;
+}
 // src/tasks/providers.ts
 var port = (key) => (runtime) => runtime && Reflect.get(runtime, Symbol.for(key));
 var eventsOf = port("@kubohiroya/turbowarp-events/events/v1");
@@ -3298,6 +3309,7 @@ var TaskBlocks = class {
 		try {
 			return work();
 		} catch (error) {
+			if (catchesErrors(this.runtimeOfTasks, thread)) throw error;
 			this.taskErrors.set(thread, textOf(error));
 			return otherwise;
 		}

@@ -438,7 +438,7 @@
             "blockType": "REPORTER",
             "text": "last task error",
             "ja": "処理の最後のエラー",
-            "description": "Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success.",
+            "description": "Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success. In `try` of Named Functions, a block that fails goes to `if it fails` instead.",
             "arguments": {}
         }
     ],

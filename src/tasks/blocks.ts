@@ -1,4 +1,5 @@
 import {installArrays, type ArrayRef, type ArraysPort} from '@kubohiroya/turbowarp-arrays/port';
+import {catchesErrors} from '@kubohiroya/turbowarp-runtime-adapter/ports';
 import type {ScratchApi} from '../runtime-api.js';
 import {WORKER_TASKS_PORT, type WorkerTasksPort} from './port.js';
 import {codeOf, messageOf, TaskError, type TaskArrays, type TaskShapes} from './protocol.js';
@@ -408,6 +409,8 @@ export class TaskBlocks {
     try {
       return work();
     } catch (error) {
+      // In the `try` of Named Functions the error goes there, and is not kept here.
+      if (catchesErrors(this.runtimeOfTasks, thread)) throw error;
       this.taskErrors.set(thread, textOf(error));
       return otherwise;
     }
