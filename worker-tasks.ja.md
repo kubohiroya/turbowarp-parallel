@@ -94,6 +94,8 @@ tasks.register({id: 'my-filter', source, methods: ['tiles'], uses: {tiles: {buff
 | `image/regions` | `pixels` | `color`（"#ff0000"）、`tolerance`（60）、`smallest`（20画素） | データ `count`、配列 `regions`。1行が1つのかたまりで、大きい順に、中心の x・y、左、上、幅、高さ、画素数 |
 | `numbers/statistics` | `numbers` | `bins`（10）、`from`・`to`（最小・最大） | データ `median`・`quarter`・`threeQuarters`・`deviation`・`from`・`to`、配列 `counts`（区間ごとの個数） |
 | `numbers/sort` | `numbers` | `descending`（false）、`by`（0。表を並べ替える列） | 配列 `numbers`、`order`（元の番号） |
+| `numbers/shuffle` | `numbers` | `seed`（毎回違う数。0〜4,294,967,295） | 配列 `numbers`、`order`（元の番号）、データ `seed`（使った種） |
+| `numbers/swap` | `numbers`、`first`、`second` | なし | 配列 `numbers`、データ `count`（入れ替えた組の数） |
 | `numbers/spectrum` | `numbers` | `rate`（個数。1秒あたりの数） | データ `peak`（最も強い周波数）・`level`・`step`、配列 `levels`（0 Hz から `step` ごとの強さ） |
 | `parallel/average` | `pixels` | `times`（必須）、`engine`（"wasm"） | 配列 `pixels`。ぼかした画像 |
 | `parallel/mandelbrot` | なし | `params`（必須。`width`・`height`・`iterations`）、`engine`（"wasm"） | 配列 `rgba`。途中結果 `band` でも届く |
@@ -101,6 +103,11 @@ tasks.register({id: 'my-filter', source, methods: ['tiles'], uses: {tiles: {buff
 - 合計・平均・最小・最大は、Arrays の `配列データ … の [合計]` などで求められる。1つの数から1つの数を求める計算は compute の役目。
 - 画像を `numbers/statistics` に渡すと、不透明度を除いた色の数だけを調べる。
 - `image/regions` の `regions` は最大1万行。`count` は実際の数。
+- `numbers/shuffle` は、同じ `seed` ならどの端末でも同じ並びになる。版が変わっても並びは変えない（テストで固定している）。表は行ごとに混ぜる。
+- `numbers/swap` は、`first` と `second` の先頭から順に1組ずつ、その番号（0から）の中身を入れ替える。長さが違えば短い方で終わる。同じ番号が何度出てもよい。ない番号があれば、何も書き換えずに失敗する。
+- `numbers/swap` に `numbers` を貸すと、写さずに書き換え、同じ参照で戻る。表や画像では、番号は「行×列数＋列」。
+- 2つの一覧の長さが違い、どちらも番号の順に並んでいるときは、**両方を混ぜてから**入れ替える。片方だけでは、長い方の先頭ばかりが動く。
+- 2048×2048 の分居モデルでは、約305万個と約105万個を同時に混ぜて約170 ms、約105万組の入れ替えが約24 ms（M1 Max の Chromium、送受信を含む。ほかの作業で負荷がかかった状態での計測）。
 - `numbers/spectrum` は4〜1,048,576個。個数が2のべきでなければ、後ろに0を足して計算する。
 - すべて JavaScript で書いた。1920×1080 の画像は16〜86 ms、約100万個の数は131〜326 ms（Apple Silicon の Chromium、送受信を含む1回の計測）で、Wasm にするほど遅いものはなかった。
 
@@ -136,6 +143,8 @@ tasks.register({id: 'my-filter', source, methods: ['tiles'], uses: {tiles: {buff
 ### エラー
 
 `処理の最後のエラー` は、そのスクリプトで最後に実行した処理のブロックのもので、成功すると空になる。`LENT: …` のように符号で始まる。符号は版が変わっても変えない。Arrays のブロックのエラーは `配列データの最後のエラー` に入る。
+
+`配列データ … を [渡しきる]` はエラーを記録しない（0.6.0 から）。使えない配列のエラーは、処理を開始するブロックが記録する。スコープは抜けるときに変数の中身をもう一度求めるので、0.5.1 までは、成功した処理の後に `MOVED` が残った。スコープの変数に `処理 … の結果の配列` を直接入れると、抜けるときにエラーが消えるので、開始のエラーはスコープの中で読むか、先に変数に入れる。
 
 ## Worker からのコールバック
 
