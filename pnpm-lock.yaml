@@ -196,7 +196,7 @@ importers:
         specifier: 0.2.0
         version: 0.2.0
       '@kubohiroya/turbowarp-events':
-        specifier: 0.0.1
+        specifier: ^0.0.1
         version: 0.0.1
       '@kubohiroya/turbowarp-extension-manifest':
         specifier: ^0.10.2
@@ -205,17 +205,17 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@kubohiroya/turbowarp-named-functions':
-        specifier: 0.29.1
-        version: 0.29.1
+        specifier: ^0.35.0
+        version: 0.35.0
       '@kubohiroya/turbowarp-named-values':
-        specifier: 0.10.0
-        version: 0.10.0
+        specifier: ^0.11.4
+        version: 0.11.4
       '@kubohiroya/turbowarp-plus-editor-test-runtime':
-        specifier: 0.3.6
+        specifier: ^0.3.6
         version: 0.3.6
       '@kubohiroya/vite-plugin-turbowarp-extension':
         specifier: ^1.0.2
-        version: 1.0.2(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1))
+        version: 1.0.2(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0))
       '@types/node':
         specifier: ^24.19.2
         version: 24.19.2
@@ -245,10 +245,10 @@ importers:
         version: 8.72.0(eslint@9.39.5(jiti@2.7.0)(supports-color@7.2.0))(supports-color@7.2.0)(typescript@5.9.3)
       vite:
         specifier: ^8.3.5
-        version: 8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1)
+        version: 8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)
       vitest:
         specifier: ^5.0.5
-        version: 5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1))
+        version: 5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0))
 
 packages:
 
@@ -656,12 +656,12 @@ packages:
     engines: {node: ^22.18.0 || >=24}
     hasBin: true
 
-  '@kubohiroya/turbowarp-named-functions@0.29.1':
-    resolution: {integrity: sha512-X+ZmeUeClluP2MIVB4dG8fIvjQsDAkRH+GZnr1Fm274YvoqLhxp3i010rcKgOl3kkRjV7E94isJ7dPhemYS4hw==}
+  '@kubohiroya/turbowarp-named-functions@0.35.0':
+    resolution: {integrity: sha512-ewiq1epe6cjbIOEWtDx0qD5Bh7LWO2TxlzjDD0ChVO6d/K71T3I+Yp8xLxiE2yVA2u4orCgRBQWbtKOv2Wed9g==}
     engines: {node: '>=24'}
 
-  '@kubohiroya/turbowarp-named-values@0.10.0':
-    resolution: {integrity: sha512-SCZLx3UW1F9dWSCa2GTMl6KdDuM9Gfncec17g7uFhRmYgc91zM0d/4nDbpMAndOwuCg1sjFs2+y9AEtfCr/s4g==}
+  '@kubohiroya/turbowarp-named-values@0.11.4':
+    resolution: {integrity: sha512-0LCbyY73qdcKtG9cT8SKN3ujQeYZvbrE0jDl/WXoQU2MxNGOgb31yDt88Z9mcWD0skgfxH/Gcy6zP79l0In75w==}
     engines: {node: '>=24'}
 
   '@kubohiroya/turbowarp-plus-editor-host@0.1.2':
@@ -672,6 +672,10 @@ packages:
 
   '@kubohiroya/turbowarp-plus-editor-test-runtime@0.3.6':
     resolution: {integrity: sha512-YdRqSOllatXnnci+uYtmFyjNTO6OpCQVoEvQEjBRz4lFjJ/E8lNu65WN7Ux7v9tEC/cFt03NQevtbP8Lrasajw==}
+
+  '@kubohiroya/turbowarp-runtime-adapter@0.8.0':
+    resolution: {integrity: sha512-u8hn4gltjAILke859rLM5tghTdvp4foTgie+Q2Kldx6JwCfsMqt91l8Pf1QkKL7OWdXNJMVDlttfM8+DZRHHow==}
+    engines: {node: ^22.18.0 || >=24}
 
   '@kubohiroya/vite-plugin-turbowarp-extension@1.0.2':
     resolution: {integrity: sha512-c3AeEipcNXqu8lkESJnjHGBkvGmrpeUcDMb0Itwx4A0zA7ixibTwaVb8n6Mk+Kqdl+vbHwV6i/U34L2F0HTMhA==}
@@ -1470,11 +1474,6 @@ packages:
     resolution: {integrity: sha512-BN22B5eaMMI9UMtjrGd5g5eCYPpCPDUy0FJXbYsaT5zYxjFOckS53SQDE3pWkVoWpHXVb3BrYcEN4Twa55B5cA==}
     engines: {node: '>=0.10.0'}
 
-  yaml@2.9.1:
-    resolution: {integrity: sha512-3NxN8+78OdzbT7C/WjGsyfPAtJaN3FNDsWxv7Y7mcDsT/oOmgW8BpyQQFFBnvZE3j9Y2Sdz1ULFLezL7Eb2yFw==}
-    engines: {node: '>= 14.6'}
-    hasBin: true
-
   yocto-queue@0.1.0:
     resolution: {integrity: sha512-rVksvsnNCdJ/ohGc6xgPwyN8eheCxsiLM8mxuE/t/mOVqJewPuO1miLpTHQiRgTKCLexL4MeAFVagts7HmNZ2Q==}
     engines: {node: '>=10'}
@@ -1720,9 +1719,13 @@ snapshots:
 
   '@kubohiroya/turbowarp-extension-tools@0.2.0': {}
 
-  '@kubohiroya/turbowarp-named-functions@0.29.1': {}
+  '@kubohiroya/turbowarp-named-functions@0.35.0':
+    dependencies:
+      '@kubohiroya/turbowarp-runtime-adapter': 0.8.0
 
-  '@kubohiroya/turbowarp-named-values@0.10.0': {}
+  '@kubohiroya/turbowarp-named-values@0.11.4':
+    dependencies:
+      '@kubohiroya/turbowarp-runtime-adapter': 0.8.0
 
   '@kubohiroya/turbowarp-plus-editor-host@0.1.2': {}
 
@@ -1734,11 +1737,13 @@ snapshots:
       '@kubohiroya/turbowarp-plus-editor-test-runtime-blocks': 0.1.2
       esbuild: 0.28.2
 
-  '@kubohiroya/vite-plugin-turbowarp-extension@1.0.2(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1))':
+  '@kubohiroya/turbowarp-runtime-adapter@0.8.0': {}
+
+  '@kubohiroya/vite-plugin-turbowarp-extension@1.0.2(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0))':
     dependencies:
       acorn: 8.18.0
       magic-string: 1.4.3
-      vite: 8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)
 
   '@oxc-project/types@0.155.0': {}
 
@@ -1895,14 +1900,14 @@ snapshots:
       '@typescript-eslint/types': 8.72.0
       eslint-visitor-keys: 5.0.1
 
-  '@vitest/mocker@5.0.5(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1))':
+  '@vitest/mocker@5.0.5(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0))':
     dependencies:
       '@jridgewell/trace-mapping': 0.3.31
       '@vitest/spy': 5.0.5
       estree-walker: 3.0.3
       magic-string: 1.4.3
     optionalDependencies:
-      vite: 8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)
 
   '@vitest/spy@5.0.5': {}
 
@@ -2396,7 +2401,7 @@ snapshots:
     dependencies:
       punycode: 2.3.1
 
-  vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1):
+  vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0):
     dependencies:
       lightningcss: 1.33.0
       picomatch: 4.0.7
@@ -2408,12 +2413,11 @@ snapshots:
       esbuild: 0.25.12
       fsevents: 2.3.3
       jiti: 2.7.0
-      yaml: 2.9.1
 
-  vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1)):
+  vitest@5.0.5(@types/node@24.19.2)(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)):
     dependencies:
       '@types/chai': 5.2.3
-      '@vitest/mocker': 5.0.5(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1))
+      '@vitest/mocker': 5.0.5(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0))
       chai: 6.3.0
       es-module-lexer: 2.3.2
       expect-type: 1.4.0
@@ -2424,7 +2428,7 @@ snapshots:
       tinybench: 6.2.2
       tinyexec: 1.3.1
       tinyglobby: 0.2.17
-      vite: 8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)(yaml@2.9.1)
+      vite: 8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0)
       why-is-node-running: 3.2.1
     optionalDependencies:
       '@types/node': 24.19.2
@@ -2438,8 +2442,5 @@ snapshots:
   why-is-node-running@3.2.1: {}
 
   word-wrap@1.2.5: {}
-
-  yaml@2.9.1:
-    optional: true
 
   yocto-queue@0.1.0: {}
