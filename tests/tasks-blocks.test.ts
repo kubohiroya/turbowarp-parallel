@@ -155,15 +155,18 @@ it('knows its own notices from other events', async () => {
   expect(error()).toMatch(/^NOT_FOUND/);
 });
 
-it('marks how an array is passed, and says at once when it is not there', () => {
+it('marks how an array is passed, and leaves errors to the block that starts the task', () => {
   const {blocks, util, arrays, error} = project();
   const ref = arrays.adopt(new Uint8Array(1));
   const ARRAY = JSON.stringify(ref);
-  expect([blocks.passArray({ARRAY, MODE: 'lend'}, util), blocks.passArray({ARRAY, MODE: 'move'}, util)].map((text) => JSON.parse(text)))
-    .toEqual([{...ref, mode: 'lend'}, {...ref, mode: 'move'}]);
+  const marked = [{...ref, mode: 'lend'}, {...ref, mode: 'move'}];
+  const pass = () => ['lend', 'move'].map((MODE) => JSON.parse(blocks.passArray({ARRAY, MODE}) as string) as unknown);
+  expect(pass()).toEqual(marked);
+  blocks.taskInfo({INFO: 'state', TASK: 'none'}, util);
+  const before = error();
+  expect(before).toMatch(/^NOT_FOUND/);
   arrays.lend(ref);
-  expect([blocks.passArray({ARRAY, MODE: 'lend'}, util), error()]).toEqual(['', expect.stringMatching(/^LENT: /)]);
-  expect([blocks.passArray({ARRAY: '[1]', MODE: 'lend'}, util), error()]).toEqual(['', 'INVALID_INPUT: The value is not an array.']);
+  expect([pass(), blocks.passArray({ARRAY: '[1]', MODE: 'lend'}), error()]).toEqual([marked, '[1]', before]);
 });
 
 it('sends no notice without an event', () => {

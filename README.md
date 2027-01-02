@@ -33,6 +33,8 @@ Blocks can run the tasks that extensions have registered, and receive progress a
 | `image/regions` | Finds connected regions of a color, with their places and sizes |
 | `numbers/statistics` | Gives the median, quartiles, standard deviation and a histogram |
 | `numbers/sort` | Sorts numbers, or the rows of a table by a column |
+| `numbers/shuffle` | Shuffles numbers, or the rows of a table, always the same for the same seed |
+| `numbers/swap` | Swaps numbers between the places that two lists say |
 | `numbers/spectrum` | Gives the strength of each frequency in a wave |
 | `parallel/average`, `parallel/mandelbrot` | Blurs a picture, draws a Mandelbrot set |
 
@@ -44,7 +46,7 @@ Other extensions can register their own JavaScript or Wasm tasks and run them in
 
 ## Development
 
-Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.5.1.
+Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.6.0.
 
 See [measurement and event contract](docs/metrics.md) and [third-party notices](docs/NOTICES.txt). License MPL-2.0.
 
