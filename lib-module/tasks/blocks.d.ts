@@ -41,7 +41,11 @@ export declare class TaskBlocks {
     }[];
     startTask(args: Args, util: Util): void;
     promiseTask(args: Args, util: Util): string;
-    passArray({ ARRAY, MODE }: Args, util: Util): string;
+    /**
+     * Leaves errors to the block that starts the task. A scope works out its variables once more at its end, when
+     * the array may be gone already, and that must neither look like an error nor hide one.
+     */
+    passArray({ ARRAY, MODE }: Args): unknown;
     lastTask(_: unknown, { thread }: Util): string;
     taskInfo({ INFO, TASK }: Args, util: Util): unknown;
     taskArray({ TASK, NAME }: Args, util: Util): string;

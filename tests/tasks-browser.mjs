@@ -82,13 +82,15 @@ try {
     const size = [1080, 1920, 4];
     const scene = Uint8ClampedArray.from({length: 1080 * 1920 * 4}, (_, at) => at % 4 === 3 ? 255 : (at >> 9) * 40 % 256);
     const many = Float64Array.from({length: 2 ** 20}, (_, at) => Math.sin(at) * 1000);
+    const places = Uint32Array.from({length: 2 ** 20}, (_, at) => at);
     result.times = {};
     for (const [task, inputs] of Object.entries({
       'image/adjust': {pixels: scene}, 'image/edges': {pixels: scene}, 'image/difference': {pixels: scene, other: scene}, 'image/regions': {pixels: scene},
-      'numbers/statistics': {numbers: many}, 'numbers/sort': {numbers: many}, 'numbers/spectrum': {numbers: many}
+      'numbers/statistics': {numbers: many}, 'numbers/sort': {numbers: many}, 'numbers/shuffle': {numbers: many},
+      'numbers/swap': {numbers: many, first: places, second: places.toReversed()}, 'numbers/spectrum': {numbers: many}
     })) {
       const given = Object.entries(inputs).map(([name, array]) => [name, {mode: 'move',
-        buffer: arrays.adopt(array.slice(), name === 'numbers' ? {} : {shape: size})}]);
+        buffer: arrays.adopt(array.slice(), array.length === scene.length ? {shape: size} : {})}]);
       const {stats, buffers: made} = await done(runner.submit({task, buffers: Object.fromEntries(given)}));
       result.times[task] = Math.round(stats.totalMs);
       for (const ref of Object.values(made)) arrays.release(ref);
@@ -136,7 +138,7 @@ try {
   assert.equal(Object.keys(equal).length, 8);
   for (const [name, value] of Object.entries(equal)) assert.equal(value, true, name);
   assert.equal(viewBytes, 4000);
-  assert.equal(Object.keys(times).length, 7);
+  assert.equal(Object.keys(times).length, 9);
   assert.equal(loop.steps, 6);
   assert.ok(loop.seenBetween >= 3, 'messages arrive while the loop runs');
   assert.deepEqual(endless, {state: 'cancelled', quick: true, late: 0, loan: 'lost'});

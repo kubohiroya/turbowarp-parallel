@@ -5,5 +5,6 @@ export const builtinModules = [
     { id: 'parallel', source, methods: ['mandelbrot', 'average'], uses: { average: pixels } },
     { id: 'image', source, methods: ['adjust', 'edges', 'difference', 'regions'],
         uses: { adjust: pixels, edges: pixels, difference: { buffers: ['pixels', 'other'] }, regions: pixels } },
-    { id: 'numbers', source, methods: ['statistics', 'sort', 'spectrum'], uses: { statistics: numbers, sort: numbers, spectrum: numbers } }
+    { id: 'numbers', source, methods: ['statistics', 'sort', 'shuffle', 'swap', 'spectrum'],
+        uses: { statistics: numbers, sort: numbers, shuffle: numbers, swap: { buffers: ['numbers', 'first', 'second'] }, spectrum: numbers } }
 ];

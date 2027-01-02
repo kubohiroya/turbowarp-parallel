@@ -104,13 +104,16 @@ export class TaskBlocks {
     });
   }
 
-  public passArray({ARRAY, MODE}: Args, util: Util): string {
-    return this.attempt(util, '', () => {
-      const ref = this.refOf(ARRAY);
-      // Says so here, and not only when a task is started with it.
-      this.needArrays().read(ref);
-      return JSON.stringify({...ref, mode: this.text(MODE) === 'move' ? 'move' : 'lend'});
-    });
+  /**
+   * Leaves errors to the block that starts the task. A scope works out its variables once more at its end, when
+   * the array may be gone already, and that must neither look like an error nor hide one.
+   */
+  public passArray({ARRAY, MODE}: Args): unknown {
+    try {
+      return JSON.stringify({...this.refOf(ARRAY), mode: this.text(MODE) === 'move' ? 'move' : 'lend'});
+    } catch {
+      return ARRAY;
+    }
   }
 
   public lastTask(_: unknown, {thread}: Util): string {

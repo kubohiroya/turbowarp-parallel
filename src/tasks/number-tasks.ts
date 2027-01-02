@@ -1,5 +1,8 @@
+import type {PlainArray} from '@kubohiroya/turbowarp-arrays/port';
 import {defineTasks} from '../worker-kit.js';
 import {numbersOf, plain, Settings} from './input.js';
+import type {TaskArray} from './protocol.js';
+import {randomIntegers} from './random.js';
 
 const MAX_SPECTRUM = 2 ** 20;
 
@@ -55,6 +58,57 @@ export const numberTasks = defineTasks({
     return {arrays: {numbers: sorted, order}, shapes: {numbers: shape}};
   },
 
+  /** Rows are shuffled as a whole. `order` says where each was before. The same `seed` always gives the same order. */
+  shuffle(input) {
+    const settings = new Settings(input.data, ['seed']);
+    const numbers = given(input.arrays.numbers, 'numbers');
+    const shape = input.shapes.numbers ?? [numbers.length];
+    if (shape.length > 2) throw new RangeError('A picture cannot be shuffled.');
+    const [rows = 0, columns = 1] = shape;
+    const seed = settings.whole('seed', Math.floor(Math.random() * 2 ** 32), 0, 2 ** 32 - 1);
+    const below = randomIntegers(seed);
+    const order = new Uint32Array(rows);
+    // `Uint32Array.from` takes many times as long for millions of rows.
+    for (let row = 0; row < rows; row++) order[row] = row;
+    for (let last = rows - 1; last > 0; last--) {
+      const other = below(last + 1), row = order[last]!;
+      order[last] = order[other]!;
+      order[other] = row;
+    }
+    const shuffled = numbers.slice();
+    for (let to = 0; to < rows; to++) {
+      const from = order[to]! * columns;
+      for (let column = 0; column < columns; column++) shuffled[to * columns + column] = numbers[from + column]!;
+    }
+    return {data: {seed}, arrays: {numbers: shuffled, order}, shapes: {numbers: shape}};
+  },
+
+  /**
+   * Swaps what is at the places `first` and `second` say, one pair after the other, until the shorter of them ends.
+   * All places are checked before, so that a lent array is not left half done.
+   */
+  swap(input) {
+    new Settings(input.data, []);
+    const numbers = given(input.arrays.numbers, 'numbers');
+    const [first, second] = (['first', 'second'] as const).map((name) => {
+      const places = given(input.arrays[name], name);
+      for (let at = 0; at < places.length; at++) {
+        const place = Number(places[at]);
+        if (!(Number.isInteger(place) && place >= 0 && place < numbers.length)) {
+          throw new RangeError(`${name} has ${place} at ${at}, but the places in numbers go from 0 to ${numbers.length - 1}.`);
+        }
+      }
+      return places;
+    }) as [Given, Given];
+    const count = Math.min(first.length, second.length);
+    for (let at = 0; at < count; at++) {
+      const one = Number(first[at]), other = Number(second[at]), number = numbers[one]!;
+      numbers[one] = numbers[other]!;
+      numbers[other] = number;
+    }
+    return {data: {count}, arrays: {numbers}, shapes: {numbers: input.shapes.numbers ?? [numbers.length]}};
+  },
+
   /**
    * How strong each frequency is in a wave (FFT with a Hann window). `rate` is how many numbers there are for a second.
    * `levels` begins at 0 Hz and goes up by `step`. A pure wave has about its own height there.
@@ -85,6 +139,13 @@ export const numberTasks = defineTasks({
     return {data: {peak: levels[peak]! > 1e-9 * levels[0]! ? peak * step : 0, level: levels[peak], step}, arrays: {levels}};
   }
 });
+
+/** Only moved about, so any type will do. They are treated alike, which the type system cannot tell. */
+type Given = PlainArray;
+function given(array: TaskArray | undefined, name: string): Given {
+  if (!array) throw new TypeError(`${name} must be an array.`);
+  return array as Given;
+}
 
 /** The Fourier transform in place, for a power of two. */
 function transform(real: Float64Array, imaginary: Float64Array): void {

@@ -168,6 +168,20 @@ for (const compiled of [false, true]) {
     assert.equal(seen.length, 12);
   }));
 
+  test(`the last error after a scope is that of the task in it (${how})`, () => open(async ({lab, finished}) => {
+    const sort = (array) => scope({numbers: pass(array, 'move')}, [start('numbers/sort', {}, '')]);
+    await lab('load', project({
+      variables: ['mine', 'end'], lists: ['log'],
+      blocks: scripts([flag, set('end', ''), set('mine', makeArray([3, 1, 2], 'f64')),
+        sort(variable('mine')), log(lastError), sort(variable('mine')), log(lastError), sort('[1]'), log(lastError), end])
+    }));
+    await lab('run', compiled);
+    await finished();
+    const [first, second, third, ...rest] = await lab('variable', 'log');
+    assert.deepEqual([first, third, rest], ['', 'INVALID_INPUT: numbers is not an array.', []]);
+    assert.match(second, /^MOVED: /);
+  }));
+
   test(`a script can await a task without any event (${how})`, () => open(async ({lab, finished}) => {
     const awaiting = (task) => block(`${extensionIds.functions}_awaitResult`, {PROMISE: task});
     await lab('load', project({
@@ -224,7 +238,7 @@ test('menus offer the registered tasks and the events, and the labels are Japane
   assert.ok(texts.includes('処理を開始 [TASK] 設定 [DATA] 通知先 [EVENT]'), texts.join('\n'));
   assert.ok(texts.includes('support for [NAME]'));
   assert.deepEqual((await lab('tasks')).filter((name) => !name.startsWith('demo/')), ['parallel/mandelbrot', 'parallel/average', 'image/adjust', 'image/edges',
-    'image/difference', 'image/regions', 'numbers/statistics', 'numbers/sort', 'numbers/spectrum']);
+    'image/difference', 'image/regions', 'numbers/statistics', 'numbers/sort', 'numbers/shuffle', 'numbers/swap', 'numbers/spectrum']);
 }));
 });
 

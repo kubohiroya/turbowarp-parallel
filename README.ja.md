@@ -33,7 +33,7 @@ Workerを使えない場合は error を読み、main または yield を明示�
 | [count-by-color.sb3](samples/count-by-color.sb3) | 赤い玉を数えて、1つずつ印を付ける |
 | [draw-and-blur.sb3](samples/draw-and-blur.sb3) | マンデルブロ集合を計算しながら描き、終わった画像をぼかす |
 
-画像の明るさ・白黒・輪郭・違い・色のかたまり、数の中央値・並べ替え・周波数を調べる処理が入っています。[処理の一覧](docs/worker-tasks.ja.md#用意している処理)
+画像の明るさ・白黒・輪郭・違い・色のかたまり、数の中央値・並べ替え・周波数を調べる処理、並びを混ぜる処理、場所の一覧どおりに中身を入れ替える処理が入っています。[処理の一覧](docs/worker-tasks.ja.md#用意している処理)
 
 配列を作る・読む・表示するには [TurboWarp Arrays](https://github.com/kubohiroya/turbowarp-arrays) を使います。通知には [Events](https://github.com/kubohiroya/turbowarp-events) も、配列や関数を渡すには [Named Values](https://github.com/kubohiroya/turbowarp-named-values) 0.10.0 以降も必要です。[使い方](docs/worker-tasks.ja.md#作品のブロック)
 
