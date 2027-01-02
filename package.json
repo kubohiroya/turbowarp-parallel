@@ -1,6 +1,6 @@
 {
   "name": "@kubohiroya/turbowarp-parallel",
-  "version": "0.6.1",
+  "version": "0.6.2",
   "description": "Explore JS, Wasm and WebGPU scheduling, Worker communication and task timelines in TurboWarp.",
   "author": {
     "name": "Hiroya Kubo",
@@ -94,8 +94,8 @@
     "@kubohiroya/turbowarp-events": "^0.0.1",
     "@kubohiroya/turbowarp-extension-manifest": "^0.10.2",
     "@kubohiroya/turbowarp-extension-tools": "^0.2.0",
-    "@kubohiroya/turbowarp-named-functions": "^0.35.0",
-    "@kubohiroya/turbowarp-named-values": "^0.11.4",
+    "@kubohiroya/turbowarp-named-functions": "^0.36.0",
+    "@kubohiroya/turbowarp-named-values": "^0.11.5",
     "@kubohiroya/turbowarp-plus-editor-test-runtime": "^0.3.6",
     "@kubohiroya/vite-plugin-turbowarp-extension": "^1.0.2",
     "@types/node": "^24.19.2",
@@ -117,6 +117,7 @@
     }
   },
   "dependencies": {
-    "@kubohiroya/turbowarp-arrays": "^0.1.0"
+    "@kubohiroya/turbowarp-arrays": "^0.1.2",
+    "@kubohiroya/turbowarp-runtime-adapter": "^0.8.4"
   }
 }

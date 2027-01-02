@@ -46,7 +46,7 @@ Other extensions can register their own JavaScript or Wasm tasks and run them in
 
 ## Development
 
-Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.6.1.
+Created from [extension-template 03c8c59](https://github.com/kubohiroya/turbowarp-extension-template/tree/03c8c59f8919ea754b592ca2d45b18455348bc8b). Use pnpm install --frozen-lockfile, pnpm run build, pnpm run docs, pnpm run samples:build, then pnpm run check on the committed tree. Restart dev when editing Worker sources. The Worker is prebundled so the standalone file and ESM factory use identical bytes. Output is dist/parallel.js. Package target after release is @kubohiroya/turbowarp-parallel@0.6.2.
 
 See [measurement and event contract](docs/metrics.md) and [third-party notices](docs/NOTICES.txt). License MPL-2.0.
 
@@ -379,7 +379,7 @@ The array of a partial result is deleted when all receiving scripts have ended. 
 
 ### `last task error`
 
-Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success.
+Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success. In `try` of Named Functions, a block that fails goes to `if it fails` instead.
 
 | Property | Value |
 |---|---|

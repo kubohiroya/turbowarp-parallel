@@ -695,7 +695,7 @@ var block_definitions_default = {
       blockType: "REPORTER",
       text: "last task error",
       ja: "\u51E6\u7406\u306E\u6700\u5F8C\u306E\u30A8\u30E9\u30FC",
-      description: "Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success.",
+      description: "Why the last block of a task failed in this script. It starts with a code such as LENT. Empty after a success. In `try` of Named Functions, a block that fails goes to `if it fails` instead.",
       arguments: {}
     }
   ],
@@ -1806,7 +1806,7 @@ function observe(host, job, comparison, stage) {
   return close;
 }
 
-// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.0/node_modules/@kubohiroya/turbowarp-arrays/lib-module/errors.js
+// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.2/node_modules/@kubohiroya/turbowarp-arrays/lib-module/errors.js
 var ArrayError = class extends Error {
   constructor(code, message) {
     super(message);
@@ -1815,7 +1815,7 @@ var ArrayError = class extends Error {
   }
 };
 
-// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.0/node_modules/@kubohiroya/turbowarp-arrays/lib-module/types.js
+// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.2/node_modules/@kubohiroya/turbowarp-arrays/lib-module/types.js
 var KINDS = {
   f64: Float64Array,
   f32: Float32Array,
@@ -1843,7 +1843,7 @@ function checkShape(shape, length) {
   return Object.freeze([...shape]);
 }
 
-// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.0/node_modules/@kubohiroya/turbowarp-arrays/lib-module/table.js
+// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.2/node_modules/@kubohiroya/turbowarp-arrays/lib-module/table.js
 var MAX_BYTES = 256 * 1024 * 1024;
 var MAX_ARRAYS = 4096;
 var MAX_REMEMBERED = 256;
@@ -1999,7 +1999,7 @@ function measured(given, shape) {
   return { array, shape, type: kindOf(array), length: array.length, byteLength: array.byteLength };
 }
 
-// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.0/node_modules/@kubohiroya/turbowarp-arrays/lib-module/port.js
+// node_modules/.pnpm/@kubohiroya+turbowarp-arrays@0.1.2/node_modules/@kubohiroya/turbowarp-arrays/lib-module/port.js
 var ARRAYS_PORT = Symbol.for("@kubohiroya/turbowarp-arrays/arrays/v1");
 function installArrays(runtime) {
   const existing = Reflect.get(runtime, ARRAYS_PORT);
@@ -2429,6 +2429,15 @@ function installWorkerTasks(runtime, given) {
   return port2;
 }
 
+// node_modules/.pnpm/@kubohiroya+turbowarp-runtime-adapter@0.8.4/node_modules/@kubohiroya/turbowarp-runtime-adapter/dist/ports.js
+var SYMBOLS_PORT = Symbol.for("@kubohiroya/turbowarp-named-values/symbols/v1");
+var FUNCTION_CALLS_PORT = Symbol.for("@kubohiroya/turbowarp-named-functions/function-calls/v1");
+var ERRORS_PORT = Symbol.for("@kubohiroya/turbowarp-named-functions/errors/v1");
+function catchesErrors(runtime, thread) {
+  const port2 = runtime && Reflect.get(runtime, ERRORS_PORT);
+  return thread !== void 0 && port2?.catches?.(thread) === true;
+}
+
 // src/tasks/providers.ts
 var port = (key2) => (runtime) => runtime && Reflect.get(runtime, Symbol.for(key2));
 var eventsOf = port("@kubohiroya/turbowarp-events/events/v1");
@@ -2787,6 +2796,7 @@ var TaskBlocks = class {
     try {
       return work();
     } catch (error) {
+      if (catchesErrors(this.runtimeOfTasks, thread)) throw error;
       this.taskErrors.set(thread, textOf(error));
       return otherwise;
     }

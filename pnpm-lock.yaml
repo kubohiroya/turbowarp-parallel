@@ -186,8 +186,11 @@ importers:
   .:
     dependencies:
       '@kubohiroya/turbowarp-arrays':
-        specifier: ^0.1.0
-        version: 0.1.0
+        specifier: ^0.1.2
+        version: 0.1.2
+      '@kubohiroya/turbowarp-runtime-adapter':
+        specifier: ^0.8.4
+        version: 0.8.4
     devDependencies:
       '@eslint/js':
         specifier: ^9.39.5
@@ -205,11 +208,11 @@ importers:
         specifier: ^0.2.0
         version: 0.2.0
       '@kubohiroya/turbowarp-named-functions':
-        specifier: ^0.35.0
-        version: 0.35.0
+        specifier: ^0.36.0
+        version: 0.36.0
       '@kubohiroya/turbowarp-named-values':
-        specifier: ^0.11.4
-        version: 0.11.4
+        specifier: ^0.11.5
+        version: 0.11.5
       '@kubohiroya/turbowarp-plus-editor-test-runtime':
         specifier: ^0.3.6
         version: 0.3.6
@@ -639,8 +642,8 @@ packages:
     resolution: {integrity: sha512-Cgkb0+T8pwdmdwcyt1/M4L0nQO7qVIA+sLsfVOfXam5Eloyjwl5WLJpzeRL2q7uKeuckWcQKNgVyRJbI9H2qWg==}
     engines: {node: '>=24'}
 
-  '@kubohiroya/turbowarp-arrays@0.1.0':
-    resolution: {integrity: sha512-OcW0x07tCRBIA+Cxq0ewBVDXG6kEhcsdTFRXt59qjsoBVW2fLNc199kfa+C+RdpOVkobAK473p/UyOK4/sfIVg==}
+  '@kubohiroya/turbowarp-arrays@0.1.2':
+    resolution: {integrity: sha512-Kb2DM1cf+D8mj6vMsxq2eDIcGFMtvF52x+Hz+nXy7uJWs8GYWkav+6CU3rIs2gI0LxPQeP9HChtpz2hebq4CKQ==}
     engines: {node: '>=24'}
 
   '@kubohiroya/turbowarp-events@0.0.1':
@@ -656,12 +659,12 @@ packages:
     engines: {node: ^22.18.0 || >=24}
     hasBin: true
 
-  '@kubohiroya/turbowarp-named-functions@0.35.0':
-    resolution: {integrity: sha512-ewiq1epe6cjbIOEWtDx0qD5Bh7LWO2TxlzjDD0ChVO6d/K71T3I+Yp8xLxiE2yVA2u4orCgRBQWbtKOv2Wed9g==}
+  '@kubohiroya/turbowarp-named-functions@0.36.0':
+    resolution: {integrity: sha512-BDUdLsHIW/duVo8BTbHqDCLqpmDr76B1utmbRYYaTK04lCKbb/R26/By33EbQzNTAsFxA3xU9ZD5vFyokkT6VQ==}
     engines: {node: '>=24'}
 
-  '@kubohiroya/turbowarp-named-values@0.11.4':
-    resolution: {integrity: sha512-0LCbyY73qdcKtG9cT8SKN3ujQeYZvbrE0jDl/WXoQU2MxNGOgb31yDt88Z9mcWD0skgfxH/Gcy6zP79l0In75w==}
+  '@kubohiroya/turbowarp-named-values@0.11.5':
+    resolution: {integrity: sha512-pTMR3uMRIZqiPdhcVxIgznGZC5rUYifhLQKpkywVv7HabFwiHIvPO6KSFKuZ2yuCKd5/asXzdx4wVklSD/vFbQ==}
     engines: {node: '>=24'}
 
   '@kubohiroya/turbowarp-plus-editor-host@0.1.2':
@@ -673,8 +676,8 @@ packages:
   '@kubohiroya/turbowarp-plus-editor-test-runtime@0.3.6':
     resolution: {integrity: sha512-YdRqSOllatXnnci+uYtmFyjNTO6OpCQVoEvQEjBRz4lFjJ/E8lNu65WN7Ux7v9tEC/cFt03NQevtbP8Lrasajw==}
 
-  '@kubohiroya/turbowarp-runtime-adapter@0.8.0':
-    resolution: {integrity: sha512-u8hn4gltjAILke859rLM5tghTdvp4foTgie+Q2Kldx6JwCfsMqt91l8Pf1QkKL7OWdXNJMVDlttfM8+DZRHHow==}
+  '@kubohiroya/turbowarp-runtime-adapter@0.8.4':
+    resolution: {integrity: sha512-jWpn3QMDH7z6w0lEGi5331tQXP+zW21nvOGiO1fgCmljSgzvh57pxDcfBv+gvi7yVrDhsB/UQDhzA/SNkPq/mg==}
     engines: {node: ^22.18.0 || >=24}
 
   '@kubohiroya/vite-plugin-turbowarp-extension@1.0.2':
@@ -1711,7 +1714,9 @@ snapshots:
 
   '@kubohiroya/turbowarp-algorithm-trace@0.2.0': {}
 
-  '@kubohiroya/turbowarp-arrays@0.1.0': {}
+  '@kubohiroya/turbowarp-arrays@0.1.2':
+    dependencies:
+      '@kubohiroya/turbowarp-runtime-adapter': 0.8.4
 
   '@kubohiroya/turbowarp-events@0.0.1': {}
 
@@ -1719,13 +1724,13 @@ snapshots:
 
   '@kubohiroya/turbowarp-extension-tools@0.2.0': {}
 
-  '@kubohiroya/turbowarp-named-functions@0.35.0':
+  '@kubohiroya/turbowarp-named-functions@0.36.0':
     dependencies:
-      '@kubohiroya/turbowarp-runtime-adapter': 0.8.0
+      '@kubohiroya/turbowarp-runtime-adapter': 0.8.4
 
-  '@kubohiroya/turbowarp-named-values@0.11.4':
+  '@kubohiroya/turbowarp-named-values@0.11.5':
     dependencies:
-      '@kubohiroya/turbowarp-runtime-adapter': 0.8.0
+      '@kubohiroya/turbowarp-runtime-adapter': 0.8.4
 
   '@kubohiroya/turbowarp-plus-editor-host@0.1.2': {}
 
@@ -1737,7 +1742,7 @@ snapshots:
       '@kubohiroya/turbowarp-plus-editor-test-runtime-blocks': 0.1.2
       esbuild: 0.28.2
 
-  '@kubohiroya/turbowarp-runtime-adapter@0.8.0': {}
+  '@kubohiroya/turbowarp-runtime-adapter@0.8.4': {}
 
   '@kubohiroya/vite-plugin-turbowarp-extension@1.0.2(vite@8.3.5(@types/node@24.19.2)(esbuild@0.25.12)(jiti@2.7.0))':
     dependencies:
